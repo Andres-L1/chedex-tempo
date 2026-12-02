@@ -17,8 +17,10 @@
   <main>
     <section id="view-play" class="view">
       <header class="top">
-        <span class="brand"><b data-i18n="brand"></b></span>
-        <span id="progress" class="progress"></span>
+        <span class="brand"><i aria-hidden="true"></i><b data-i18n="brand"></b></span>
+        <ol id="progress-dots" class="pips" aria-hidden="true"></ol>
+        <span id="progress" class="sr"></span>
+        <span id="streak" class="streak" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.4 1.5c.5 2.8-3.4 4-3.4 7.6A3 3 0 0 0 8 12.2c-.6-1.8.6-3 1.6-3.9.3 1.5 1.9 2.2 1.9 3.9 0 .4-.1.8-.3 1.1A4.2 4.2 0 0 0 13 9.5c0-3.6-3-4.8-4.6-8Z"/></svg><span id="streak-n"></span></span>
         <div class="ring" id="ring" role="timer">
           <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="20"/><circle class="ring-bar" id="ring-bar" cx="24" cy="24" r="20"/></svg>
           <span id="secs"></span>
@@ -26,16 +28,24 @@
       </header>
       <h1 data-i18n="question"></h1>
       <p id="turn" class="turn"></p>
-      <div id="board-slot" class="board-slot"></div>
-
-      <div id="answers" class="answers" hidden>
-        <button class="btn call" data-call="white"><span class="dot w" aria-hidden="true"></span><span data-i18n="white"></span></button>
-        <button class="btn call" data-call="equal"><span class="dot e" aria-hidden="true"></span><span data-i18n="equal"></span></button>
-        <button class="btn call" data-call="black"><span class="dot b" aria-hidden="true"></span><span data-i18n="black"></span></button>
+      <div class="stage">
+        <div class="frame">
+          <div id="board-slot" class="board-slot"></div>
+        </div>
       </div>
 
-      <div id="reveal" class="panel" hidden aria-live="polite">
-        <p id="verdict" class="verdict"></p>
+      <div id="answers" class="answers" hidden>
+        <button class="btn call" data-call="white"><svg class="side" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="fw"/></svg><span data-i18n="white"></span></button>
+        <button class="btn call" data-call="equal"><svg class="side" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="fb"/><path d="M12 3a9 9 0 0 0 0 18Z" class="fw"/><circle cx="12" cy="12" r="9" class="ol"/></svg><span data-i18n="equal"></span></button>
+        <button class="btn call" data-call="black"><svg class="side" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="fb"/></svg><span data-i18n="black"></span></button>
+      </div>
+
+      <div id="reveal" class="panel sheet" hidden aria-live="polite">
+        <div class="verdict-row">
+          <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path class="i-hit" d="m6.5 12.5 3.5 3.5 7.5-8"/><path class="i-near" d="M6.5 10c1.8-1.6 3.7-1.6 5.5 0s3.7 1.6 5.5 0M6.5 15c1.8-1.6 3.7-1.6 5.5 0s3.7 1.6 5.5 0"/><path class="i-miss" d="m7.5 7.5 9 9m0-9-9 9"/></svg>
+          <p id="verdict" class="verdict"></p>
+        </div>
+        <div id="eval-bar" class="evalbar" aria-hidden="true"><span></span></div>
         <p id="eval" class="eval"></p>
         <p id="your-call" class="muted"></p>
         <p class="label" data-i18n="realLine"></p>
@@ -43,7 +53,8 @@
         <button id="next" class="btn primary"></button>
       </div>
 
-      <div id="gate" class="panel" hidden>
+      <div id="gate" class="panel card" hidden>
+        <svg class="hero-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.4 9l5.6.5-4.3 3.7 1.3 5.5L12 15.8l-5 2.9 1.3-5.5L4 9.5 9.6 9Z"/></svg>
         <h2 data-i18n="gateTitle"></h2>
         <p id="gate-score" class="eval"></p>
         <p class="muted" data-i18n="gateText"></p>
@@ -51,7 +62,8 @@
         <button id="skip" class="btn ghost" data-i18n="skip"></button>
       </div>
 
-      <div id="done" class="panel" hidden>
+      <div id="done" class="panel card" hidden>
+        <svg class="hero-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg>
         <h2 data-i18n="doneTitle"></h2>
         <p id="done-score" class="eval"></p>
         <ol id="done-dots" class="dots"></ol>
@@ -59,7 +71,7 @@
         <button id="done-login" class="btn primary login" data-i18n="login" hidden></button>
       </div>
 
-      <div id="error" class="panel" hidden role="alert">
+      <div id="error" class="panel card" hidden role="alert">
         <p id="error-text"></p>
         <button id="retry" class="btn" data-i18n="retry"></button>
       </div>
@@ -69,19 +81,26 @@
       <h1 data-i18n="rankingTitle"></h1>
       <p class="muted" data-i18n="rankingHint"></p>
       <ol id="ranking" class="ranking"></ol>
-      <p id="ranking-empty" class="muted" hidden data-i18n="rankingEmpty"></p>
+      <p id="ranking-empty" class="muted empty" hidden data-i18n="rankingEmpty"></p>
     </section>
 
     <section id="view-profile" class="view" hidden>
       <h1 data-i18n="profileTitle"></h1>
-      <p id="profile-name" class="eval"></p>
-      <p id="profile-anon" class="muted" data-i18n="anonymousText" hidden></p>
+      <div class="id-card">
+        <span id="profile-avatar" class="avatar" aria-hidden="true"></span>
+        <div>
+          <p id="profile-name" class="eval"></p>
+          <p id="profile-anon" class="muted" data-i18n="anonymousText" hidden></p>
+        </div>
+      </div>
       <dl class="stats">
         <div><dt data-i18n="ratingLabel"></dt><dd id="profile-rating"></dd></div>
         <div><dt data-i18n="streakLabel"></dt><dd id="profile-streak"></dd></div>
       </dl>
-      <p class="label" data-i18n="todayLabel"></p>
-      <ol id="profile-dots" class="dots"></ol>
+      <div class="today">
+        <p class="label" data-i18n="todayLabel"></p>
+        <ol id="profile-dots" class="dots"></ol>
+      </div>
       <button id="profile-login" class="btn primary login" data-i18n="login" hidden></button>
     </section>
 
@@ -89,9 +108,9 @@
   </main>
 
   <nav class="tabs">
-    <button data-tab="play" aria-current="page" data-i18n="tabPlay"></button>
-    <button data-tab="ranking" data-i18n="tabRanking"></button>
-    <button data-tab="profile" data-i18n="tabProfile"></button>
+    <button data-tab="play" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg><span data-i18n="tabPlay"></span></button>
+    <button data-tab="ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10M4 20h16"/></svg><span data-i18n="tabRanking"></span></button>
+    <button data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></svg><span data-i18n="tabProfile"></span></button>
   </nav>
 </body>
 </html>

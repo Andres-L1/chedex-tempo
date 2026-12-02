@@ -88,6 +88,17 @@ function dots(list) {
 const answered = () => (day?.rounds ?? []).filter((r) => r.status === 'answered');
 const user = () => store.get('tempo_user');
 
+// Cabecera: puntos de progreso (el actual resaltado) y racha. Solo presentación.
+function hud(current) {
+  const pips = $('#progress-dots');
+  dots(pips);
+  pips.children[current]?.classList.add('now');
+  const n = streak();
+  $('#streak-n').textContent = n;
+  $('#streak').hidden = n === 0;
+  $('#streak').title = `${t.streakLabel}: ${t.streak(n)}`;
+}
+
 /* ---------- reto diario ---------- */
 
 async function loadDay() {
@@ -105,6 +116,7 @@ async function showNext() {
   const total = day.rounds.length;
   const done = answered();
   $('#progress').textContent = i === -1 ? '' : t.progress(i + 1, total) + (i < TRIALS && !user() ? ` · ${t.trialTag}` : '');
+  hud(i);
   if (i === -1) return showDone();
   if (done.length >= TRIALS && !user() && !gateSkipped) {
     $('#gate-score').textContent = t.score(done.filter((r) => r.result === 'hit').length, done.length);
@@ -119,7 +131,7 @@ async function showNext() {
   board.setAttribute('aria-label', t.boardLabel);
   $('#board-slot').replaceChildren(board);
   $('#turn').textContent = fen.split(' ')[1] === 'b' ? t.turnBlack : t.turnWhite;
-  for (const b of $$('.call')) b.disabled = false;
+  for (const b of $$('.call')) { b.disabled = false; b.classList.remove('chosen'); }
   panel('answers');
   active = { round, fen, resumed, deadline: performance.now() + seconds * 1000 };
   startTimer(seconds);
@@ -154,7 +166,7 @@ async function answer(call, timedOut = false) {
   const { round, fen, resumed } = active;
   active = null;
   stopTimer();
-  for (const b of $$('.call')) b.disabled = true;
+  for (const b of $$('.call')) { b.disabled = true; b.classList.toggle('chosen', !timedOut && b.dataset.call === call); }
   try {
     const res = await api('/round', { roundId: round.roundId, call });
     round.status = 'answered';
@@ -172,12 +184,15 @@ function reveal(res, fen, call) {
   document.body.dataset.result = res.result;
   $('#verdict').textContent = call ? t[res.result] : t.timeout;
   $('#eval').textContent = evalPhrase(res.cp);
+  // Barra de evaluación: parte blanca entre 3 % y 97 %, curva suave como las barras de Lichess.
+  $('#eval-bar').style.setProperty('--white', `${50 + 47 * Math.tanh(res.cp / 400)}%`);
   $('#your-call').textContent = call ? t.yourCall(call) : t.noCall;
   $('#line').textContent = formatLine(fen, res.next);
   const i = day.rounds.findIndex((r) => r.status !== 'answered');
   $('#next').textContent = i === -1 ? t.summary : t.next(i + 1, day.rounds.length);
+  hud(-1);
   panel('reveal');
-  $('#next').focus();
+  $('#next').focus({ preventScroll: true });
 }
 
 function showDone() {
@@ -239,6 +254,7 @@ async function loadRanking() {
 function renderProfile() {
   const u = user();
   $('#profile-name').textContent = u ? u.username : t.anonymous;
+  $('#profile-avatar').textContent = u ? u.username[0].toUpperCase() : '?';
   $('#profile-anon').hidden = Boolean(u);
   $('#profile-login').hidden = Boolean(u);
   $('#profile-rating').textContent = store.get('tempo_rating') ?? '—';
