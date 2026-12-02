@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://lichess.org; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#0b0c0e">
+  <title>Chedex Tempo</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="preload" href="assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <section id="view-play" class="view">
+      <header class="top">
+        <span class="brand"><b data-i18n="brand"></b></span>
+        <span id="progress" class="progress"></span>
+        <div class="ring" id="ring" role="timer">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="20"/><circle class="ring-bar" id="ring-bar" cx="24" cy="24" r="20"/></svg>
+          <span id="secs"></span>
+        </div>
+      </header>
+      <h1 data-i18n="question"></h1>
+      <p id="turn" class="turn"></p>
+      <div id="board-slot" class="board-slot"></div>
+
+      <div id="answers" class="answers" hidden>
+        <button class="btn call" data-call="white"><span class="dot w" aria-hidden="true"></span><span data-i18n="white"></span></button>
+        <button class="btn call" data-call="equal"><span class="dot e" aria-hidden="true"></span><span data-i18n="equal"></span></button>
+        <button class="btn call" data-call="black"><span class="dot b" aria-hidden="true"></span><span data-i18n="black"></span></button>
+      </div>
+
+      <div id="reveal" class="panel" hidden aria-live="polite">
+        <p id="verdict" class="verdict"></p>
+        <p id="eval" class="eval"></p>
+        <p id="your-call" class="muted"></p>
+        <p class="label" data-i18n="realLine"></p>
+        <p id="line" class="line"></p>
+        <button id="next" class="btn primary"></button>
+      </div>
+
+      <div id="gate" class="panel" hidden>
+        <h2 data-i18n="gateTitle"></h2>
+        <p id="gate-score" class="eval"></p>
+        <p class="muted" data-i18n="gateText"></p>
+        <button class="btn primary login" data-i18n="login"></button>
+        <button id="skip" class="btn ghost" data-i18n="skip"></button>
+      </div>
+
+      <div id="done" class="panel" hidden>
+        <h2 data-i18n="doneTitle"></h2>
+        <p id="done-score" class="eval"></p>
+        <ol id="done-dots" class="dots"></ol>
+        <p class="muted" data-i18n="doneText"></p>
+        <button id="done-login" class="btn primary login" data-i18n="login" hidden></button>
+      </div>
+
+      <div id="error" class="panel" hidden role="alert">
+        <p id="error-text"></p>
+        <button id="retry" class="btn" data-i18n="retry"></button>
+      </div>
+    </section>
+
+    <section id="view-ranking" class="view" hidden>
+      <h1 data-i18n="rankingTitle"></h1>
+      <p class="muted" data-i18n="rankingHint"></p>
+      <ol id="ranking" class="ranking"></ol>
+      <p id="ranking-empty" class="muted" hidden data-i18n="rankingEmpty"></p>
+    </section>
+
+    <section id="view-profile" class="view" hidden>
+      <h1 data-i18n="profileTitle"></h1>
+      <p id="profile-name" class="eval"></p>
+      <p id="profile-anon" class="muted" data-i18n="anonymousText" hidden></p>
+      <dl class="stats">
+        <div><dt data-i18n="ratingLabel"></dt><dd id="profile-rating"></dd></div>
+        <div><dt data-i18n="streakLabel"></dt><dd id="profile-streak"></dd></div>
+      </dl>
+      <p class="label" data-i18n="todayLabel"></p>
+      <ol id="profile-dots" class="dots"></ol>
+      <button id="profile-login" class="btn primary login" data-i18n="login" hidden></button>
+    </section>
+
+    <p id="toast" class="toast" hidden role="status"></p>
+  </main>
+
+  <nav class="tabs">
+    <button data-tab="play" aria-current="page" data-i18n="tabPlay"></button>
+    <button data-tab="ranking" data-i18n="tabRanking"></button>
+    <button data-tab="profile" data-i18n="tabProfile"></button>
+  </nav>
+</body>
+</html>
