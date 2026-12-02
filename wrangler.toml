@@ -5,8 +5,16 @@ compatibility_date = "2026-11-01"
 
 # Toda la app vive en chedex.app/tempo/* salvo la landing /tempo (servida por la web de Chedex).
 routes = [
-  { pattern = "chedex.app/tempo/api/*", zone_name = "chedex.app" }
+  { pattern = "chedex.app/tempo/api/*", zone_name = "chedex.app" },
+  { pattern = "chedex.app/tempo/app", zone_name = "chedex.app" },
+  { pattern = "chedex.app/tempo/app/*", zone_name = "chedex.app" }
 ]
+
+# La PWA se construye con `npm run build` en dist/ y la sirve el propio Worker.
+[assets]
+directory = "dist"
+binding = "ASSETS"
+run_worker_first = true
 
 # Base de datos: Turso (libSQL por HTTPS), una base PROPIA de Tempo, nunca la de Chedex.
 # Ambas variables son secretos; no se escriben aquí:

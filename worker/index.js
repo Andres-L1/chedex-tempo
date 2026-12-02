@@ -189,9 +189,19 @@ async function leaderboard(url, db) {
   return { users: results };
 }
 
+// La PWA vive en dist/tempo/app (scripts/build-web.js). Rutas sin extensión (p. ej. /callback de OAuth) devuelven index.html.
+async function serveApp(request, env, url) {
+  if (!env.ASSETS || !url.pathname.startsWith('/tempo/app')) return reply(404, { error: 'not found' }, {});
+  if (url.pathname === '/tempo/app') return Response.redirect(`${url.origin}/tempo/app/`, 301);
+  const res = await env.ASSETS.fetch(request);
+  if (res.status !== 404 || /\.[a-z0-9]+$/i.test(url.pathname)) return res;
+  return env.ASSETS.fetch(new Request(new URL('/tempo/app/', url), request));
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (!url.pathname.startsWith('/tempo/api/')) return serveApp(request, env, url);
     const route = `${request.method} ${url.pathname.replace(/^\/tempo\/api/, '')}`;
     const corsHeaders = cors(request);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });

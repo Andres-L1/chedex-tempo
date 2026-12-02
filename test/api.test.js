@@ -258,3 +258,14 @@ describe('API de Tempo', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe('PWA estática', () => {
+  const assets = { fetch: async (req) => (new URL(req.url).pathname === '/tempo/app/' ? new Response('<html>app</html>') : new Response('no', { status: 404 })) };
+  it('callback sin extensión devuelve index.html; archivo inexistente, 404; fuera de /tempo/app, 404', async () => {
+    const get = (path) => worker.fetch(new Request(`https://chedex.app${path}`), { ASSETS: assets });
+    expect(await (await get('/tempo/app/callback?code=x')).text()).toBe('<html>app</html>');
+    expect((await get('/tempo/app/falta.js')).status).toBe(404);
+    expect((await get('/otra')).status).toBe(404);
+    expect((await get('/tempo/app')).status).toBe(301);
+  });
+});

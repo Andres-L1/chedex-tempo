@@ -116,3 +116,7 @@ Añadir el esquema de URL en `Info.plist` (arriba). Cuenta Apple Developer (anua
 - Icono y splash propios (ahora son los de la plantilla de Capacitor).
 - Página pública de la política de privacidad.
 - Push: fuera de alcance.
+
+## Política de privacidad (para Play)
+
+URL pública: https://chedex.app/tempo/app/privacidad (fuente: `public/privacidad.html`).

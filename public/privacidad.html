@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Privacidad · Chedex Tempo</title>
+<style>
+  body { margin: 0; background: #0b0c0e; color: #f3f3f0; font: 16px/1.6 system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.8rem; margin: 0 0 .5rem; } h2 { font-size: 1.1rem; margin: 2rem 0 .4rem; color: #ffd34d; }
+  a { color: #ffd34d; } li { margin: .4rem 0; } code { background: #212328; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+<p><a href="/tempo/app/">← Volver a Tempo</a></p>
+<h1>Privacidad de Tempo</h1>
+<p>Tempo es un juego de entrenamiento de ajedrez de Chedex. Guarda lo mínimo para funcionar.</p>
+
+<h2>Qué se guarda</h2>
+<ul>
+<li><strong>Sin cuenta:</strong> un identificador de sesión aleatorio (cookie <code>tempo_sid</code> en la web; en la app móvil, el mismo identificador en el almacenamiento local de la app) y las rondas jugadas: posición, respuesta, resultado y hora.</li>
+<li><strong>Con cuenta de Lichess:</strong> tu <code>id</code> y tu nombre de usuario públicos de Lichess, tu puntuación en Tempo y una franja de posiciones (<code>&lt;1200</code>, <code>1200-1600</code>, <code>1600-2000</code>, <code>&gt;2000</code>) calculada con tu rating blitz público. No se guarda tu rating de Lichess.</li>
+</ul>
+
+<h2>Dónde se guarda</h2>
+<p>En una base de datos de <a href="https://turso.tech">Turso</a> propia de Tempo y separada de la de Chedex. La API es un Worker de Cloudflare.</p>
+
+<h2>Qué no se guarda</h2>
+<ul>
+<li>Tu token de Lichess: se usa una vez para consultar tu nombre público y se descarta.</li>
+<li>Correo, nombre real, IP ni ningún otro dato de tu perfil de Lichess.</li>
+</ul>
+
+<h2>Qué es público</h2>
+<p>El ranking global muestra el nombre de usuario de Lichess y la puntuación de quienes iniciaron sesión. Quien juega sin cuenta no aparece.</p>
+
+<h2>Contacto</h2>
+<p>Para preguntas sobre tus datos, escríbenos desde <a href="https://chedex.app/contacto">chedex.app/contacto</a>. Más información general en la <a href="https://chedex.app/privacidad">política de privacidad de Chedex</a>.</p>
+</main>
+</body>
+</html>
