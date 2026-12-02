@@ -2,7 +2,7 @@
 
 ## Qué se guarda
 
-- **Sin cuenta:** un identificador de sesión aleatorio (cookie `tempo_sid`, `HttpOnly`, solo en `chedex.app/tempo`) y las rondas jugadas: posición, respuesta, resultado y hora.
+- **Sin cuenta:** un identificador de sesión aleatorio (cookie `tempo_sid`, `HttpOnly`, solo en `chedex.app/tempo`; en la app móvil, el mismo identificador se guarda en el almacenamiento local de la app) y las rondas jugadas: posición, respuesta, resultado y hora.
 - **Con cuenta de Lichess:** el `id` (en minúsculas) y el `username` público de Lichess, la puntuación de Tempo y la franja de posiciones (`<1200`, `1200-1600`, `1600-2000`, `>2000`), calculada a partir del rating blitz público. No se guarda el rating de Lichess.
 
 ## Dónde se guarda
