@@ -34,5 +34,10 @@ CREATE TABLE IF NOT EXISTS rounds (
   answered_at INTEGER,
   call TEXT,
   result TEXT,
-  UNIQUE (session_id, date, idx)
+  delta INTEGER,                  -- cambio de Tempo ELO de la ronda (NULL en rondas anteriores al ELO)
+  rating_after INTEGER,           -- Tempo ELO tras la ronda
+  time_mode TEXT,                 -- 'fast' | 'normal' | 'none' (sin tiempo: no cuenta); se fija en /round/start
+  risk_mode TEXT,                 -- 'low' | 'normal' | 'high' (multiplica el cambio de ELO)
+  UNIQUE (session_id, date, idx)  -- idx 0-4: reto del día; idx >= 5: práctica
 );
+CREATE INDEX IF NOT EXISTS rounds_date ON rounds (date);
