@@ -301,6 +301,20 @@ describe('API de Tempo', () => {
     expect(new Set(ids).size).toBe(20);
   });
 
+  it('reanudar una ronda a medias: remaining sigue el reloj del servidor (no empieza de cero) y 0 si ya venció', async () => {
+    const { body } = await json('/daily');
+    const id = body.rounds[0].roundId;
+    const first = await json('/round/start', { method: 'POST', body: { roundId: id, mode: { time: 'normal', risk: 'normal' } } });
+    expect(first.body).toMatchObject({ seconds: 20, remaining: 20_000 });
+    vi.setSystemTime(t0 + 12_000);
+    expect((await json('/round/start', { method: 'POST', body: { roundId: id } })).body.remaining).toBe(8_000);
+    vi.setSystemTime(t0 + 25_000);
+    expect((await json('/round/start', { method: 'POST', body: { roundId: id } })).body.remaining).toBe(0);
+    const r1 = body.rounds[1].roundId;
+    const none = await json('/round/start', { method: 'POST', body: { roundId: r1, mode: { time: 'none', risk: 'normal' } } });
+    expect(none.body).toMatchObject({ seconds: null, remaining: null });
+  });
+
   it('práctica: máximo 300 rondas al día → 429', async () => {
     mockLichess({ id: 'ana', username: 'Ana' });
     await json('/auth/lichess', { method: 'POST', body: { token: 't' } });

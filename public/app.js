@@ -217,7 +217,7 @@ function showSetup(ctx, then) {
 
 async function playRound(round, ctx) {
   const resumed = round.status === 'started'; // ya mostrada antes (app cerrada a mitad): su reloj no se reinicia
-  const { fen, seconds, mode } = await api('/round/start', { roundId: round.roundId, mode: ctx.mode });
+  const { fen, seconds, remaining, mode } = await api('/round/start', { roundId: round.roundId, mode: ctx.mode });
   ctx.mode = mode; // manda el servidor (modo fijado en la tanda)
   round.status = 'started';
   const board = renderFen(fen);
@@ -228,8 +228,10 @@ async function playRound(round, ctx) {
   for (const b of $$('.call')) { b.disabled = false; b.classList.remove('chosen'); }
   panel('answers');
   // Reanudar una ronda sin tiempo no puede haber agotado el reloj.
-  active = { round, ctx, fen, resumed: resumed && Boolean(seconds), deadline: performance.now() + (seconds ?? 0) * 1000 };
-  if (seconds) startTimer(seconds);
+  // El reloj manda el servidor: al reanudar solo queda lo que le quedaba (0 = ya agotada, se cierra como fallo por tiempo).
+  const left = remaining ?? (seconds ?? 0) * 1000;
+  active = { round, ctx, fen, resumed: resumed && Boolean(seconds), deadline: performance.now() + left };
+  if (seconds) startTimer(left / 1000);
   else { stopTimer(); $('#ring').hidden = true; } // sin tiempo: sin reloj ni anillo
 }
 

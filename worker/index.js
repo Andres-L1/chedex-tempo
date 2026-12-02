@@ -183,8 +183,12 @@ async function startRound(db, s, body) {
     await db.prepare('UPDATE rounds SET issued_at = ?, time_mode = ?, risk_mode = ? WHERE round_id = ? AND issued_at IS NULL')
       .bind(Date.now(), mode.time, mode.risk, r.round_id).run();
   }
-  const mode = modeOf(await db.prepare('SELECT time_mode, risk_mode FROM rounds WHERE round_id = ?').bind(r.round_id).first());
-  return { roundId: r.round_id, fen: r.fen, seconds: TIME_MODES[mode.time].seconds, mode };
+  const row = await db.prepare('SELECT time_mode, risk_mode, issued_at FROM rounds WHERE round_id = ?').bind(r.round_id).first();
+  const mode = modeOf(row);
+  const seconds = TIME_MODES[mode.time].seconds;
+  // remaining: ms que le quedan según el reloj del servidor (al reanudar una ronda a medias no empieza de cero); null = sin tiempo.
+  const remaining = seconds ? Math.max(0, seconds * 1000 - (Date.now() - row.issued_at)) : null;
+  return { roundId: r.round_id, fen: r.fen, seconds, remaining, mode };
 }
 
 // Tempo ELO actual (cuenta: users.rating; sin cuenta: el de su última ronda) y rondas ya respondidas (para K).
