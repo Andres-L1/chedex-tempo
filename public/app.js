@@ -54,6 +54,7 @@ const PANELS = ['answers', 'reveal', 'setup', 'gate', 'done', 'error'];
 function panel(name) {
   for (const p of PANELS) $(`#${p}`).hidden = p !== name;
   $('#ring').hidden = name !== 'answers';
+  $('#change-mode').hidden = name !== 'reveal'; // cambiar tiempo/riesgo solo entre rondas
   $('#view-play').classList.toggle('solo', ['setup', 'gate', 'done'].includes(name));
 }
 

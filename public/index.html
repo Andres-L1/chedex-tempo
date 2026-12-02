@@ -21,6 +21,7 @@
         <ol id="progress-dots" class="pips" aria-hidden="true"></ol>
         <span id="progress" class="sr"></span>
         <span id="streak" class="streak" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.4 1.5c.5 2.8-3.4 4-3.4 7.6A3 3 0 0 0 8 12.2c-.6-1.8.6-3 1.6-3.9.3 1.5 1.9 2.2 1.9 3.9 0 .4-.1.8-.3 1.1A4.2 4.2 0 0 0 13 9.5c0-3.6-3-4.8-4.6-8Z"/></svg><span id="streak-n"></span></span>
+        <button id="change-mode" type="button" class="modex" aria-label="Cambiar tiempo y riesgo" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button>
         <div class="ring" id="ring" role="timer">
           <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="20"/><circle class="ring-bar" id="ring-bar" cx="24" cy="24" r="20"/></svg>
           <span id="secs"></span>
@@ -52,7 +53,6 @@
         <p class="label" data-i18n="realLine"></p>
         <p id="line" class="line"></p>
         <button id="next" class="btn primary"></button>
-        <button id="change-mode" type="button" class="btn ghost" data-i18n="changeMode"></button>
       </div>
 
       <form id="setup" class="panel setup" hidden>

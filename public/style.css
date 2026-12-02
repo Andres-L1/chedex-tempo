@@ -71,6 +71,8 @@ main { position: relative; z-index: 1; width: min(440px, 100%); margin: 0 auto; 
 .pips .dot-result { width: 8px; height: 8px; border: 0; background: #ffffff2e; transition: width .25s var(--ease), background-color .25s; }
 .pips .dot-result.now { width: 22px; background: var(--accent); }
 .streak { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px 0 8px; border: 1px solid #f18b4255; border-radius: 999px; background: #f18b421f; color: #ffb37a; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.modex { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid #f18b4255; border-radius: 999px; background: #f18b421f; cursor: pointer; }
+.modex svg { width: 14px; height: 14px; fill: none; stroke: var(--orange); stroke-width: 2.4; stroke-linecap: round; }
 .streak svg { width: 14px; height: 14px; fill: var(--orange); }
 
 .ring { position: relative; width: 44px; height: 44px; flex-shrink: 0; }
