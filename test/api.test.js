@@ -206,6 +206,46 @@ describe('API de Tempo', () => {
     expect(body.users).toEqual([{ username: 'B', rating: 1500 }, { username: 'A', rating: 1200 }, { username: 'C', rating: 900 }]);
   });
 
+  it('web: con cookie no se devuelve sessionId en el cuerpo', async () => {
+    const { body } = await json('/daily');
+    expect(body.sessionId).toBeUndefined();
+  });
+
+  it('nativo: sessionId en el cuerpo solo si lo pide, y Bearer recupera la sesión', async () => {
+    const native = { 'x-tempo-client': 'native' };
+    const a = await json('/daily', { headers: native, jar: false });
+    expect(a.body.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+    const auth = { ...native, authorization: `Bearer ${a.body.sessionId}` };
+    const b = await json('/daily', { headers: auth, jar: false });
+    expect(b.body.sessionId).toBeUndefined(); // sesión existente: no se reemite
+    expect(b.body.rounds.map(r => r.roundId)).toEqual(a.body.rounds.map(r => r.roundId));
+    const id = a.body.rounds[0].roundId;
+    await json('/round/start', { method: 'POST', body: { roundId: id }, headers: auth, jar: false });
+    expect((await json('/round', { method: 'POST', body: { roundId: id, call: 'white' }, headers: auth, jar: false })).body.result).toBe('hit');
+    // Bearer inválido → sesión nueva, sin acceso a las rondas
+    const c = await json('/daily', { headers: { ...native, authorization: 'Bearer nope' }, jar: false });
+    expect(c.body.sessionId).not.toBe(a.body.sessionId);
+  });
+
+  it('CORS: solo orígenes de Capacitor, sin credenciales', async () => {
+    for (const origin of ['https://localhost', 'capacitor://localhost']) {
+      const pre = await call('/daily', { method: 'OPTIONS', headers: { origin, 'access-control-request-headers': 'authorization' }, jar: false });
+      expect(pre.status).toBe(204);
+      expect(pre.headers.get('access-control-allow-origin')).toBe(origin);
+      expect(pre.headers.get('access-control-allow-headers')).toMatch(/authorization/);
+      expect(pre.headers.get('access-control-allow-credentials')).toBeNull();
+      const res = await call('/daily', { headers: { origin }, jar: false });
+      expect(res.headers.get('access-control-allow-origin')).toBe(origin);
+    }
+    for (const origin of ['https://evil.example', 'http://localhost', 'null']) {
+      const pre = await call('/daily', { method: 'OPTIONS', headers: { origin }, jar: false });
+      expect(pre.headers.get('access-control-allow-origin')).toBeNull();
+      expect(pre.headers.get('access-control-allow-headers')).toBeNull();
+      const res = await call('/daily', { headers: { origin }, jar: false });
+      expect(res.headers.get('access-control-allow-origin')).toBeNull();
+    }
+  });
+
   it('ruta desconocida → 404', async () => {
     expect((await call('/nope')).status).toBe(404);
   });

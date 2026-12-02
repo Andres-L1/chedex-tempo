@@ -30,8 +30,24 @@ async function readJson(request) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+// App nativa (Capacitor): su origen no es chedex.app, así que la cookie no viaja; usa el id como Bearer.
+const NATIVE_ORIGINS = new Set(['https://localhost', 'capacitor://localhost']);
+
+function cors(request) {
+  const origin = request.headers.get('origin');
+  if (!NATIVE_ORIGINS.has(origin)) return { vary: 'Origin' };
+  return {
+    vary: 'Origin',
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, POST',
+    'access-control-allow-headers': 'content-type, authorization, x-tempo-client',
+    'access-control-max-age': '86400',
+  };
+}
+
 async function getSession(request, db) {
-  const sid = /(?:^|;\s*)tempo_sid=([0-9a-f-]{36})/.exec(request.headers.get('cookie') ?? '')?.[1];
+  const sid = /(?:^|;\s*)tempo_sid=([0-9a-f-]{36})/.exec(request.headers.get('cookie') ?? '')?.[1]
+    ?? /^Bearer ([0-9a-f-]{36})$/i.exec(request.headers.get('authorization') ?? '')?.[1];
   const row = sid && await db.prepare('SELECT id, user_id FROM sessions WHERE id = ?').bind(sid).first();
   if (row) return { session: row };
   return newSession(db, null);
@@ -177,8 +193,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const route = `${request.method} ${url.pathname.replace(/^\/tempo\/api/, '')}`;
+    const corsHeaders = cors(request);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
     const db = env.DB ?? tursoDb(env); // env.DB solo lo inyectan los tests (SQLite en memoria)
+    const native = request.headers.get('x-tempo-client') === 'native';
     let ctx = {};
+    const headers = () => ({ ...corsHeaders, ...(ctx.cookie && { 'set-cookie': ctx.cookie }) });
     try {
       let data;
       if (route === 'GET /leaderboard') data = await leaderboard(url, db);
@@ -193,10 +213,12 @@ export default {
         ctx = await getSession(request, db);
         data = await handlers[route]();
       }
-      return reply(200, data, ctx.cookie ? { 'set-cookie': ctx.cookie } : {});
+      // Sesión nueva: el cliente nativo recibe el id en el cuerpo (solo si lo pide); la web, solo la cookie.
+      if (native && ctx.cookie) data = { ...data, sessionId: ctx.session.id };
+      return reply(200, data, headers());
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
-      return reply(e.status, { error: e.message }, ctx.cookie ? { 'set-cookie': ctx.cookie } : {});
+      return reply(e.status, { error: e.message }, headers());
     }
   },
 };
