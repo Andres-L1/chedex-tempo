@@ -53,48 +53,96 @@ La app nativa es la misma PWA de `public/` dentro de una WebView (Capacitor 9). 
   Y en `ios/App/App/AppDelegate.swift`, el método `application(_:open:options:)` debe llamar a
   `ApplicationDelegateProxy.shared.application(...)` (la plantilla de Capacitor ya lo trae).
 
+## Comportamiento nativo (Android)
+
+- La web va empaquetada en el APK; no depende de `chedex.app/tempo/app` (cerrada). Solo la API es remota.
+- Sin service worker en nativo (`app.js` solo lo registra en la web): evitaría servir un shell viejo.
+- Botón atrás (`backButton` de `@capacitor/app`): en Jugar/Ranking/Perfil vuelve a Inicio; en Inicio sale.
+- Barras del sistema: `SystemBars` con `style: "DARK"` (iconos claros) en `capacitor.config.json`;
+  `main` suma `env(safe-area-inset-top/bottom)`; con WebView antigua Capacitor rellena con el
+  `windowBackground` oscuro del tema.
+- Solo vertical: `android:screenOrientation="portrait"` en `MainActivity` (Android 16+ puede ignorarlo
+  en tablets/plegables grandes).
+
+## Identidad (icono y splash)
+
+`node scripts/android-assets.js` genera, sin dependencias (PNG con `node:zlib`), el rombo naranja
+`#f18b42` sobre `#0e1013`: capa delantera del icono adaptativo (`mipmap-*/ic_launcher_foreground.png`),
+iconos legacy cuadrado y redondo, `splash.png` vertical/horizontal en todas las densidades, y
+`docs/play/icon-512.png` y `docs/play/feature-1024x500.png` para la ficha. El fondo del icono es el
+color `ic_launcher_background` (`#0E1013`). En Android 12+ el splash es el del sistema
+(`windowSplashScreen*` en `values/styles.xml`). Nombre «Tempo» en `strings.xml`; `versionName 1.0.0`,
+`versionCode 1` en `android/app/build.gradle` (subir `versionCode` en cada envío a Play).
+
 ## Flujo de trabajo
 
 Tras cambiar `public/`: `npx cap sync android` (copia la web y los plugins a `android/`).
 `android/app/src/main/assets/public`, `build/`, `.gradle/`, `local.properties`, APK/AAB y keystores
-están en `android/.gitignore`.
+(`*.jks`, `*.keystore`, `keystore.properties`) están en `android/.gitignore`.
 
 ## Compilar el APK (Android)
 
-Requisitos: JDK 21 y Android SDK con la plataforma `android-37` (el proyecto usa `compileSdk 37`,
-`minSdk 26`). **En esta máquina (2026-12-02):** hay JDK 21 (Adoptium) y SDK en
-`%LOCALAPPDATA%\Android\Sdk` con `platforms/android-36`, `android-37.0` y `build-tools 35/36`;
-`ANDROID_HOME` no está definida y `adb` no está en el PATH. **No se ha compilado** el APK: la primera
-compilación descarga Gradle 9.8 y dependencias.
+Requisitos: JDK 21 y Android SDK con la plataforma `android-37` (`compileSdk 37`, `minSdk 26`).
+Si Gradle no encuentra el SDK, crea `android/local.properties` (no se sube):
+`sdk.dir=C\:\\Users\\<usuario>\\AppData\\Local\\Android\\Sdk`.
 
 ```sh
-# si Gradle no encuentra el SDK, crea android/local.properties (no se sube):
-#   sdk.dir=C\:\\Users\\<usuario>\\AppData\\Local\\Android\\Sdk
+npx cap sync android
 cd android
 ./gradlew assembleDebug        # APK de prueba: app/build/outputs/apk/debug/app-debug.apk
-./gradlew bundleRelease        # AAB para Google Play: app/build/outputs/bundle/release/
 ```
 
-O con Android Studio: `npx cap open android` y Build > Generate Signed App Bundle.
+**Comprobado el 2026-12-02** en esta máquina: `assembleDebug` correcto (APK de 4,4 MB), instalado en el
+emulador `Medium_Phone_API_37.0`: abre con el splash, carga Inicio con el top 3 de la API real, el reto
+diario (`/daily`) carga y se juega, y atrás vuelve a Inicio y después sale.
 
-## Firma
+## Publicar en Google Play
 
-1. Crear la clave de subida **fuera del repositorio** y guardarla con copia de seguridad:
-   `keytool -genkeypair -v -keystore tempo-upload.jks -alias tempo -keyalg RSA -keysize 2048 -validity 10000`.
-2. Configurar `signingConfigs.release` en `android/app/build.gradle` leyendo un `keystore.properties`
-   local (ignorado por Git) o variables de entorno; nunca contraseñas en el código.
-3. Activar Play App Signing: Google guarda la clave de la app y tú solo la de subida.
+### 1. Clave de subida (una vez, fuera del repo)
 
-## Subida a Google Play
+```sh
+keytool -genkeypair -v -keystore %USERPROFILE%\claves\tempo-upload.jks -alias tempo -keyalg RSA -keysize 2048 -validity 10000
+```
 
-1. Cuenta de desarrollador de Google Play (pago único) y alta de la app con id `com.chedex.tempo`.
-2. Subir el AAB firmado a prueba interna; después cerrada/producción. Cuentas personales nuevas deben
-   pasar una prueba cerrada con testers antes de producción.
-3. Ficha: nombre, descripción, capturas, icono 512 px, clasificación de contenido, público objetivo.
-4. **Política de privacidad:** Play exige una URL pública. Publicar `docs/privacidad.md` en una página
-   de `chedex.app` (p. ej. `https://chedex.app/tempo/privacidad`; **aún no existe**) y enlazarla en la
-   ficha y en la sección «Seguridad de los datos» (datos: id de sesión aleatorio, rondas, y con cuenta
-   el usuario público de Lichess; sin anuncios ni compartición con terceros).
+Guarda el `.jks` y sus contraseñas fuera del repositorio y con copia de seguridad (si se pierde, hay que
+pedir a Google un reinicio de la clave de subida). Nunca lo copies dentro de `chedex-tempo/`.
+
+### 2. Decirle a Gradle dónde está
+
+`android/app/build.gradle` lee cuatro valores de `gradle.properties` **del usuario**
+(`%USERPROFILE%\.gradle\gradle.properties`, fuera del repo) o de variables de entorno:
+
+```properties
+TEMPO_UPLOAD_STORE_FILE=C:/Users/<usuario>/claves/tempo-upload.jks
+TEMPO_UPLOAD_STORE_PASSWORD=...
+TEMPO_UPLOAD_KEY_ALIAS=tempo
+TEMPO_UPLOAD_KEY_PASSWORD=...
+```
+
+Sin `TEMPO_UPLOAD_STORE_FILE` no se crea la firma: `assembleDebug` sigue funcionando y `bundleRelease`
+produce un AAB **sin firmar** (Play lo rechaza). No pongas estos valores en `android/gradle.properties`
+(está en Git).
+
+### 3. Generar el AAB
+
+```sh
+npx cap sync android
+cd android
+./gradlew bundleRelease        # app/build/outputs/bundle/release/app-release.aab
+```
+
+Comprobado el 2026-12-02 **sin** clave: `bundleRelease` compila (AAB sin firmar de 1,3 MB). La
+compilación firmada no se ha probado aquí.
+
+### 4. Play Console
+
+1. Cuenta de desarrollador (pago único de 25 USD; verificación de identidad). Las cuentas personales
+   nuevas deben hacer una **prueba cerrada con al menos 12 testers durante 14 días** antes de producción.
+2. Crear la app «Tempo», idioma predeterminado español, tipo Juego, gratuita.
+3. Al subir el primer AAB, aceptar **Play App Signing** (Google guarda la clave de la app; tú solo la de subida).
+4. Subir `app-release.aab` a Prueba interna → Prueba cerrada → Producción.
+5. Completar la ficha y los cuestionarios con `docs/play-ficha.md` (textos, capturas de `docs/play/`,
+   clasificación de contenido, seguridad de los datos, público objetivo, URL de privacidad).
 
 ## iOS (requiere Mac con Xcode; no ejecutado aquí)
 
@@ -110,11 +158,12 @@ Añadir el esquema de URL en `Info.plist` (arriba). Cuenta Apple Developer (anua
 ## Pendiente
 
 - iOS completo (proyecto, firma, App Store).
-- Comprobar en dispositivo: login con el esquema propio, CORS/Bearer contra la API real, y que la
-  WebView abre Lichess en el navegador del sistema.
+- Comprobar en dispositivo real: login con `com.chedex.tempo://callback` (abrir Lichess en el navegador
+  del sistema y volver a la app) y que la sesión Bearer se conserva. En el emulador solo se comprobó
+  el juego sin cuenta contra la API real (2026-12-02).
+- Salir de una ronda a medias (atrás, logo o cerrar la app) y volver: el reloj del cliente empieza de
+  nuevo, pero el servidor la cuenta como «Tiempo agotado» (visto en el emulador, 2026-12-02).
 - Nombre «Tempo» **sin comprobar** en Google Play ni App Store (puede estar ocupado o ser confuso).
-- Icono y splash propios (ahora son los de la plantilla de Capacitor).
-- Página pública de la política de privacidad.
 - Push: fuera de alcance.
 
 ## Política de privacidad (para Play)

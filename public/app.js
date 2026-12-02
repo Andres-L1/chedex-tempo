@@ -486,13 +486,19 @@ function init() {
     sessionStorage.setItem('tempo_skip', '1');
     showNext().catch(showError);
   });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+  // En nativo la web ya va empaquetada: el service worker solo añadiría una caché que puede servir un shell viejo.
+  if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
 }
 
 init();
-// Vuelta del login en nativo: Lichess redirige a com.chedex.tempo://callback y el sistema reabre la app (@capacitor/app).
-if (NATIVE) window.Capacitor.Plugins.App?.addListener('appUrlOpen', ({ url }) => {
-  if (url.startsWith(NATIVE_REDIRECT)) finishLogin(new URL(url).searchParams).then(() => tab('home'));
-});
+if (NATIVE) {
+  const App = window.Capacitor.Plugins.App;
+  // Vuelta del login en nativo: Lichess redirige a com.chedex.tempo://callback y el sistema reabre la app (@capacitor/app).
+  App?.addListener('appUrlOpen', ({ url }) => {
+    if (url.startsWith(NATIVE_REDIRECT)) finishLogin(new URL(url).searchParams).then(() => tab('home'));
+  });
+  // Atrás de Android: desde una pantalla interna vuelve a Inicio; en Inicio sale de la app.
+  App?.addListener('backButton', () => ($('#view-home').hidden ? tab('home') : App.exitApp()));
+}
 const params = new URLSearchParams(location.search);
 (location.pathname.endsWith('/callback') ? finishLogin(params) : Promise.resolve()).then(() => tab('home'));

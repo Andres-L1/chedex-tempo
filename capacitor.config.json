@@ -1,5 +1,8 @@
 {
   "appId": "com.chedex.tempo",
   "appName": "Tempo",
-  "webDir": "public"
+  "webDir": "public",
+  "plugins": {
+    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
 }

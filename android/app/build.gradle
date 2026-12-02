@@ -14,13 +14,27 @@ android {
         applicationId "com.chedex.tempo"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    // Clave de subida fuera del repo: ~/.gradle/gradle.properties o variables de entorno (docs/moviles.md).
+    // Sin ellas, debug compila igual y bundleRelease sale sin firmar.
+    def signing = { String key -> project.findProperty(key) ?: System.getenv(key) }
+    if (signing('TEMPO_UPLOAD_STORE_FILE')) {
+        signingConfigs {
+            release {
+                storeFile = file(signing('TEMPO_UPLOAD_STORE_FILE'))
+                storePassword = signing('TEMPO_UPLOAD_STORE_PASSWORD')
+                keyAlias = signing('TEMPO_UPLOAD_KEY_ALIAS')
+                keyPassword = signing('TEMPO_UPLOAD_KEY_PASSWORD')
+            }
+        }
+        buildTypes.release.signingConfig = signingConfigs.release
     }
     buildTypes {
         release {
