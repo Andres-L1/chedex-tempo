@@ -31,4 +31,4 @@ de un salto de evaluación ≥ 150 cp, desde el ply 10, y `next` son las 3 jugad
 
 ### Volumen por franja (`--max 50000`, un mes real)
 
-Pendiente: aún no se ha ejecutado sobre una base real.
+Medido el 2026-12-02 con las primeras 300.000 partidas de lichess_db_standard_rated_2026-10 (descarga en streaming, sin guardar el archivo): <1200: 60.432, 1200-1600: 88.347, 1600-2000: 77.816, >2000: 39.994 posiciones. Sobra para 5 diarias por franja; la muestra son solo las primeras partidas del mes (sesgo hacia el primer día).
