@@ -54,6 +54,25 @@ for (const [band, file] of Object.entries(BAND_FILES)) {
   console.log(`${band}: ${list.length} posiciones${existsSync(path) ? '' : ' (fallback)'}`);
 }
 
+// Jugadores simulados para ver el ranking (Global y Semana). El último tiene pocas rondas y no entra.
+const today = new Date().toISOString().slice(0, 10);
+const NAMES = ['Zugzwang', 'LaTorre', 'Gambito', 'Caissa', 'Alfil64', 'Enroque', 'Finales', 'Blitzer', 'ReyNegro', 'Novato'];
+const insRound = sqlite.prepare(
+  "INSERT INTO rounds (round_id, session_id, date, idx, position_id, issued_at, answered_at, result, delta, rating_after, time_mode, risk_mode) VALUES (?, ?, ?, ?, 'dev', 1, 1, ?, ?, 0, 'normal', 'normal')",
+);
+NAMES.forEach((name, i) => {
+  const id = name.toLowerCase();
+  const sid = `dev-session-${id}`;
+  sqlite.prepare('INSERT INTO users (id, username, rating, band, created_at) VALUES (?, ?, ?, ?, 0)').run(id, name, 1520 - i * 41, '1200-1600');
+  sqlite.prepare('INSERT INTO sessions (id, user_id, created_at) VALUES (?, ?, 0)').run(sid, id);
+  const rounds = i === NAMES.length - 1 ? 6 : 30 - i * 2;
+  for (let k = 0; k < rounds; k++) {
+    const delta = ((k * 7 + i * 3) % 11) - 4 + (i % 3 === 1 ? 2 : 0); // ganancias variadas para la semana
+    insRound.run(crypto.randomUUID(), sid, today, 100 + k, delta >= 0 ? 'hit' : 'miss', delta);
+  }
+});
+console.log(`ranking: ${NAMES.length} jugadores simulados`);
+
 const realFetch = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   const url = String(input?.url ?? input);

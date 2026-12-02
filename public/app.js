@@ -1,4 +1,4 @@
-import { t, evalPhrase, formatLine } from './i18n.js';
+import { t, evalPhrase, formatLine, signed } from './i18n.js';
 import { renderFen } from './board.js';
 
 // En la app Capacitor el origen es https://localhost: API absoluta y sesión por Bearer (la cookie no viaja).
@@ -20,7 +20,10 @@ const store = {
 };
 
 let day = null;       // respuesta de /daily
-let active = null;    // { round, fen, deadline }
+let prac = null;      // respuesta de /practice/next (misma forma, una ronda)
+let practicing = false;
+let active = null;    // { round, ctx, fen, resumed, deadline }
+let rankScope = 'global';
 let timer = 0;
 let gateSkipped = sessionStorage.getItem('tempo_skip') === '1';
 
@@ -46,11 +49,11 @@ async function api(path, body) {
 
 /* ---------- vistas ---------- */
 
-const PANELS = ['answers', 'reveal', 'gate', 'done', 'error'];
+const PANELS = ['answers', 'reveal', 'setup', 'gate', 'done', 'error'];
 function panel(name) {
   for (const p of PANELS) $(`#${p}`).hidden = p !== name;
   $('#ring').hidden = name !== 'answers';
-  $('#view-play').classList.toggle('solo', name === 'gate' || name === 'done');
+  $('#view-play').classList.toggle('solo', ['setup', 'gate', 'done'].includes(name));
 }
 
 function tab(name) {
@@ -65,7 +68,8 @@ function tab(name) {
 
 function showError(e) {
   stopTimer();
-  $('#error-text').textContent = e.status === 410 ? t.errorGone : e.status === 0 ? t.errorNetwork : `${t.errorNetwork} (${e.message})`;
+  $('#error-text').textContent = e.status === 410 ? t.errorGone : e.status === 429 ? t.errorLimit
+    : e.status === 0 ? t.errorNetwork : `${t.errorNetwork} (${e.message})`;
   panel('error');
 }
 
@@ -103,6 +107,7 @@ function hud(current) {
 
 async function loadDay() {
   panel(null);
+  practicing = false;
   $('#turn').textContent = t.loading;
   try {
     day = await api('/daily');
@@ -122,9 +127,67 @@ async function showNext() {
     $('#gate-score').textContent = t.score(done.filter((r) => r.result === 'hit').length, done.length);
     return panel('gate');
   }
-  const round = day.rounds[i];
+  if (!day.mode) return showSetup(day, showNext); // primera ronda de la tanda: pantalla «Partida»
+  return playRound(day.rounds[i], day);
+}
+
+/* ---------- práctica (tras el reto, con cuenta) ---------- */
+
+async function nextPractice() {
+  practicing = true;
+  delete document.body.dataset.result;
+  panel(null);
+  $('#progress').textContent = t.practiceTag;
+  hud(-1);
+  prac = await api('/practice/next', {});
+  if (!prac.mode) return showSetup(prac, () => playRound(prac.rounds[0], prac));
+  return playRound(prac.rounds[0], prac);
+}
+
+/* ---------- pantalla «Partida»: tiempo y riesgo de la tanda ---------- */
+
+// Copia de src/core/score.js (la PWA no importa src/). Solo para mostrar lo que hay en juego; el servidor calcula el real.
+const BAND_BASE = { '<1200': 1000, '1200-1600': 1400, '1600-2000': 1800, '>2000': 2200 };
+const TIME_MULT = { fast: 1.25, normal: 1, none: 0 };
+const RISK_MULT = { low: 0.5, normal: 1, high: 2 };
+
+// Fallo contra la dificultad media de su franja; acierto «hasta» contra la más difícil (+100), con su rating y K actuales.
+function stakes({ band, elo }, { time, risk }) {
+  const mult = TIME_MULT[time] * RISK_MULT[risk];
+  const k = elo.played < 30 ? 32 : 16;
+  const expected = (d) => 1 / (1 + 10 ** ((d - elo.rating) / 400));
+  const base = BAND_BASE[band] ?? 1400;
+  return { loss: Math.round(k * expected(base) * mult), win: Math.round(k * (1 - expected(base + 100)) * mult) };
+}
+
+let onStart = null;
+function showSetup(ctx, then) {
+  const saved = store.get('tempo_mode') ?? {};
+  const form = $('#setup');
+  form.elements.time.value = Object.hasOwn(TIME_MULT, saved.time ?? '') ? saved.time : 'normal';
+  form.elements.risk.value = Object.hasOwn(RISK_MULT, saved.risk ?? '') ? saved.risk : 'normal';
+  const update = () => {
+    const mode = { time: form.elements.time.value, risk: form.elements.risk.value };
+    const { loss, win } = stakes(ctx, mode);
+    $('#setup-note').textContent = mode.time === 'none' ? t.timeNoneNote : t.riskNote(loss, win);
+    $('#stake').textContent = mode.time === 'none' ? '0' : `±${Math.max(loss, win)}`;
+    return mode;
+  };
+  form.oninput = update;
+  update();
+  onStart = () => {
+    ctx.mode = update();
+    store.set('tempo_mode', ctx.mode);
+    then().catch(showError);
+  };
+  $('#turn').textContent = '';
+  panel('setup');
+}
+
+async function playRound(round, ctx) {
   const resumed = round.status === 'started'; // ya mostrada antes (app cerrada a mitad): su reloj no se reinicia
-  const { fen, seconds } = await api('/round/start', { roundId: round.roundId });
+  const { fen, seconds, mode } = await api('/round/start', { roundId: round.roundId, mode: ctx.mode });
+  ctx.mode = mode; // manda el servidor (modo fijado en la tanda)
   round.status = 'started';
   const board = renderFen(fen);
   board.setAttribute('role', 'img');
@@ -133,8 +196,10 @@ async function showNext() {
   $('#turn').textContent = fen.split(' ')[1] === 'b' ? t.turnBlack : t.turnWhite;
   for (const b of $$('.call')) { b.disabled = false; b.classList.remove('chosen'); }
   panel('answers');
-  active = { round, fen, resumed, deadline: performance.now() + seconds * 1000 };
-  startTimer(seconds);
+  // Reanudar una ronda sin tiempo no puede haber agotado el reloj.
+  active = { round, ctx, fen, resumed: resumed && Boolean(seconds), deadline: performance.now() + (seconds ?? 0) * 1000 };
+  if (seconds) startTimer(seconds);
+  else { stopTimer(); $('#ring').hidden = true; } // sin tiempo: sin reloj ni anillo
 }
 
 function startTimer(seconds) {
@@ -163,7 +228,7 @@ function stopTimer() {
 
 async function answer(call, timedOut = false) {
   if (!active) return;
-  const { round, fen, resumed } = active;
+  const { round, ctx, fen, resumed } = active;
   active = null;
   stopTimer();
   for (const b of $$('.call')) { b.disabled = true; b.classList.toggle('chosen', !timedOut && b.dataset.call === call); }
@@ -172,15 +237,15 @@ async function answer(call, timedOut = false) {
     round.status = 'answered';
     round.result = res.result;
     store.set('tempo_rating', res.rating);
-    markPlayed(day.date);
-    reveal(res, fen, (timedOut || resumed) && res.result === 'miss' ? null : call);
+    markPlayed(ctx.date);
+    reveal(res, fen, (timedOut || resumed) && res.result === 'miss' ? null : call, ctx);
   } catch (e) {
     if (e.status === 409) return loadDay(); // ya respondida (otra pestaña o reenvío): el servidor manda
     showError(e);
   }
 }
 
-function reveal(res, fen, call) {
+function reveal(res, fen, call, ctx) {
   document.body.dataset.result = res.result;
   $('#verdict').textContent = call ? t[res.result] : t.timeout;
   $('#eval').textContent = evalPhrase(res.cp);
@@ -188,8 +253,10 @@ function reveal(res, fen, call) {
   $('#eval-bar').style.setProperty('--white', `${50 + 47 * Math.tanh(res.cp / 400)}%`);
   $('#your-call').textContent = call ? t.yourCall(call) : t.noCall;
   $('#line').textContent = formatLine(fen, res.next);
+  $('#delta').textContent = ctx.mode?.time === 'none' ? t.trainingNote : t.delta(res.delta);
+  $('#delta').dataset.sign = ctx.mode?.time === 'none' ? 0 : Math.sign(res.delta);
   const i = day.rounds.findIndex((r) => r.status !== 'answered');
-  $('#next').textContent = i === -1 ? t.summary : t.next(i + 1, day.rounds.length);
+  $('#next').textContent = practicing ? t.nextPractice : i === -1 ? t.summary : t.next(i + 1, day.rounds.length);
   hud(-1);
   panel('reveal');
   $('#next').focus({ preventScroll: true });
@@ -200,6 +267,8 @@ function showDone() {
   $('#done-score').textContent = t.score(done.filter((r) => r.result === 'hit').length, done.length);
   dots($('#done-dots'));
   $('#done-login').hidden = Boolean(user());
+  $('#keep-playing').hidden = !user(); // la práctica exige cuenta
+  $('#done-text').textContent = user() ? t.doneText : t.doneTextAnon;
   $('#turn').textContent = '';
   panel('done');
 }
@@ -223,29 +292,46 @@ function streak() {
 
 /* ---------- ranking y perfil ---------- */
 
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
+
+// Fila: posición, avatar con inicial, nombre + barra relativa al líder, píldora con la cifra.
+function rankRow({ pos, name, value, share, sub, me }) {
+  const li = el('li', me ? 'me' : '');
+  const who = el('div', 'who');
+  const bar = el('span', 'bar');
+  bar.style.setProperty('--share', `${Math.round(Math.max(0.03, Math.min(1, share)) * 100)}%`);
+  who.append(el('span', 'name', name), ...(sub ? [el('span', 'sub', sub)] : []), bar);
+  li.append(el('span', 'pos', pos), el('span', 'avatar sm', name[0]?.toUpperCase()), who, el('span', 'pill', value));
+  return li;
+}
+
 async function loadRanking() {
   const list = $('#ranking');
+  const week = rankScope === 'week';
+  for (const b of $$('.switch button')) b.setAttribute('aria-pressed', String(b.dataset.scope === rankScope));
+  $('#ranking-hint').textContent = week ? t.rankingHintWeek : t.rankingHint;
   try {
-    const { users } = await api('/leaderboard?scope=global');
-    const me = user()?.username;
-    list.replaceChildren(...users.map((u, i) => {
-      const li = document.createElement('li');
-      if (u.username === me) li.className = 'me';
-      const pos = document.createElement('span');
-      pos.className = 'pos';
-      pos.textContent = i + 1;
-      const name = document.createElement('span');
-      name.className = 'name';
-      name.textContent = u.username;
-      const rating = document.createElement('span');
-      rating.className = 'rating';
-      rating.textContent = u.rating;
-      li.append(pos, name, rating);
-      return li;
-    }));
+    const { users, me } = await api(`/leaderboard?scope=${rankScope}`);
+    const key = week ? 'gain' : 'rating';
+    const fmt = (v) => (week ? signed(v) : String(v));
+    // Barra: ELO sobre el mínimo (100) relativo al líder; en Semana, ganancia relativa a la del líder.
+    const lead = users[0]?.[key] ?? 0;
+    const share = (v) => (week ? Math.max(0, v) / Math.max(1, lead) : (v - 100) / Math.max(1, lead - 100));
+    const mine = user()?.username;
+    list.replaceChildren(...users.map((u, i) =>
+      rankRow({ pos: i + 1, name: u.username, value: fmt(u[key]), share: share(u[key]), me: u.username === mine })));
+    $('#ranking-me').hidden = !me || !mine;
+    if (me && mine) {
+      $('#ranking-me').replaceChildren(rankRow({
+        pos: me.position ?? '—', name: mine, value: fmt(me[key]), share: share(me[key]), me: true,
+        sub: me.position ? `${t.you} · ${t.meRounds(me.rounds)}` : t.meNeed(10 - me.rounds),
+      }));
+    }
+    $('#ranking-empty').textContent = t.rankingEmpty;
     $('#ranking-empty').hidden = users.length > 0;
   } catch (e) {
     list.replaceChildren();
+    $('#ranking-me').hidden = true;
     $('#ranking-empty').hidden = false;
     $('#ranking-empty').textContent = e.message;
   }
@@ -317,7 +403,10 @@ function init() {
   for (const b of $$('.call')) b.addEventListener('click', () => answer(b.dataset.call));
   for (const b of $$('.login')) b.addEventListener('click', startLogin);
   for (const b of $$('.tabs button')) b.addEventListener('click', () => tab(b.dataset.tab));
-  $('#next').addEventListener('click', () => showNext().catch(showError));
+  $('#next').addEventListener('click', () => (practicing ? nextPractice() : showNext()).catch(showError));
+  $('#keep-playing').addEventListener('click', () => nextPractice().catch(showError));
+  $('#setup').addEventListener('submit', (e) => { e.preventDefault(); onStart?.(); });
+  for (const b of $$('.switch button')) b.addEventListener('click', () => { rankScope = b.dataset.scope; loadRanking(); });
   $('#retry').addEventListener('click', loadDay);
   $('#skip').addEventListener('click', () => {
     gateSkipped = true;
