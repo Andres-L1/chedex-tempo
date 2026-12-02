@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { classify, roundDelta, applyRound, calibration } from '../src/core/score.js';
+import { classify, grade, applyRound } from '../src/core/score.js';
 
 describe('score', () => {
   it('classify', () => {
@@ -9,25 +9,26 @@ describe('score', () => {
     expect(classify(10000)).toBe('white');
   });
 
-  it('roundDelta: fallar con confianza alta duele más', () => {
-    expect(roundDelta('white', 3, 200)).toBeGreaterThan(0);
-    expect(roundDelta('black', 3, 200)).toBeLessThan(roundDelta('black', 1, 200));
-    expect(roundDelta('black', 1, 200)).toBeLessThan(0);
+  it('grade: acierto, casi y fallo', () => {
+    expect(grade('white', 200)).toBe('hit');
+    expect(grade('equal', 30)).toBe('hit');
+    expect(grade('equal', 110)).toBe('near'); // casi igualada
+    expect(grade('white', 40)).toBe('near'); // ventaja pequeña a favor de la llamada
+    expect(grade('black', 40)).toBe('miss');
+    expect(grade('black', 200)).toBe('miss');
+    expect(grade('equal', 300)).toBe('miss');
   });
 
   it('mate (±10000 cp) no rompe el cálculo', () => {
-    expect(roundDelta('white', 2, 10000)).toBe(2);
-    expect(roundDelta('white', 2, -10000)).toBe(-4);
-    expect(applyRound(1500, roundDelta('black', 3, -10000))).toBe(1503);
+    expect(grade('white', 10000)).toBe('hit');
+    expect(grade('white', -10000)).toBe('miss');
+    expect(grade('equal', 10000)).toBe('miss');
   });
 
-  it('calibration', () => {
-    expect(calibration([])).toBe(0.5);
-    // aciertos: 3+1 = 4 de un peso total 3+1+2 = 6
-    expect(calibration([
-      { confidence: 3, correct: true },
-      { confidence: 1, correct: true },
-      { confidence: 2, correct: false },
-    ])).toBeCloseTo(4 / 6);
+  it('applyRound suma, y nunca baja de 0', () => {
+    expect(applyRound(1000, 'hit')).toBe(1010);
+    expect(applyRound(1000, 'near')).toBe(1003);
+    expect(applyRound(1000, 'miss')).toBe(995);
+    expect(applyRound(2, 'miss')).toBe(0);
   });
 });
