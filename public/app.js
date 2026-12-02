@@ -1,7 +1,10 @@
 import { t, evalPhrase, formatLine } from './i18n.js';
 import { renderFen } from './board.js';
 
-const API = '/tempo/api'; // shortcut: relativa al origen; Capacitor (Task 7) necesitará https://chedex.app/tempo/api
+// En la app Capacitor el origen es https://localhost: API absoluta y sesión por Bearer (la cookie no viaja).
+const NATIVE = window.Capacitor?.isNativePlatform?.() ?? false;
+const API = NATIVE ? 'https://chedex.app/tempo/api' : '/tempo/api';
+const NATIVE_REDIRECT = 'com.chedex.tempo://callback';
 const LICHESS = 'https://lichess.org';
 const CLIENT_ID = 'chedex-tempo';
 const TRIALS = 3;
@@ -10,7 +13,7 @@ const RING = 2 * Math.PI * 20;
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
 
-// localStorage solo guarda nombre público, puntuación y días jugados; nunca el token.
+// localStorage guarda nombre público, puntuación, días jugados y, solo en nativo, el id de sesión; nunca el token de Lichess.
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
@@ -23,12 +26,20 @@ let gateSkipped = sessionStorage.getItem('tempo_skip') === '1';
 
 async function api(path, body) {
   let res;
+  const sid = NATIVE && store.get('tempo_sid');
+  const headers = {
+    ...(body && { 'content-type': 'application/json' }),
+    ...(NATIVE && { 'x-tempo-client': 'native' }),
+    ...(sid && { authorization: `Bearer ${sid}` }),
+  };
+  const credentials = NATIVE ? 'omit' : 'same-origin';
   try {
     res = await fetch(API + path, body
-      ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' }
-      : { credentials: 'same-origin' });
+      ? { method: 'POST', headers, body: JSON.stringify(body), credentials }
+      : { headers, credentials });
   } catch { throw Object.assign(new Error(t.errorNetwork), { status: 0 }); }
   const data = await res.json().catch(() => ({}));
+  if (NATIVE && data.sessionId) store.set('tempo_sid', data.sessionId);
   if (!res.ok) throw Object.assign(new Error(data.error || String(res.status)), { status: res.status });
   return data;
 }
@@ -238,13 +249,15 @@ function renderProfile() {
 /* ---------- Lichess OAuth PKCE (sin secreto, sin scopes) ---------- */
 
 const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const redirectUri = () => `${location.origin}/tempo/app/callback`;
+const redirectUri = () => NATIVE ? NATIVE_REDIRECT : `${location.origin}/tempo/app/callback`;
+// En nativo, Android puede cerrar la WebView mientras el usuario está en el navegador: sessionStorage no basta.
+const pkceStore = NATIVE ? localStorage : sessionStorage;
 
 async function startLogin() {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-  sessionStorage.setItem('tempo_pkce', JSON.stringify({ verifier, state }));
+  pkceStore.setItem('tempo_pkce', JSON.stringify({ verifier, state }));
   const q = new URLSearchParams({
     response_type: 'code', client_id: CLIENT_ID, redirect_uri: redirectUri(),
     code_challenge_method: 'S256', code_challenge: challenge, state,
@@ -254,8 +267,8 @@ async function startLogin() {
 
 async function finishLogin(params) {
   let saved = null;
-  try { saved = JSON.parse(sessionStorage.getItem('tempo_pkce')); } catch {}
-  sessionStorage.removeItem('tempo_pkce');
+  try { saved = JSON.parse(pkceStore.getItem('tempo_pkce')); } catch {}
+  pkceStore.removeItem('tempo_pkce');
   history.replaceState(null, '', './');
   if (params.get('error')) return toast(t.loginCancelled);
   const code = params.get('code');
@@ -299,5 +312,9 @@ function init() {
 }
 
 init();
+// Vuelta del login en nativo: Lichess redirige a com.chedex.tempo://callback y el sistema reabre la app (@capacitor/app).
+if (NATIVE) window.Capacitor.Plugins.App?.addListener('appUrlOpen', ({ url }) => {
+  if (url.startsWith(NATIVE_REDIRECT)) finishLogin(new URL(url).searchParams).then(loadDay);
+});
 const params = new URLSearchParams(location.search);
 (location.pathname.endsWith('/callback') ? finishLogin(params) : Promise.resolve()).then(loadDay);
