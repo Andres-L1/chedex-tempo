@@ -228,11 +228,40 @@ body[data-result="hit"] .i-hit, body[data-result="near"] .i-near, body[data-resu
 .today { padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 .today .dots { justify-content: flex-start; margin-bottom: 0; }
 
+/* ---------- inicio (centrado y simple, estilo Vela) ---------- */
+body:has(#view-home:not([hidden])) {
+  background: radial-gradient(140% 60% at 50% -12%, #6e3b1d 0%, #3a2216 38%, transparent 72%), var(--background);
+  background-attachment: fixed;
+}
+button.brand { padding: 0; border: 0; background: none; color: inherit; }
+.home { align-items: center; text-align: center; gap: 18px; }
+.home > .top { align-self: stretch; }
+.home-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 8px; }
+.home-hero > .label { color: #ffcfa8; letter-spacing: 2.4px; }
+.home-rating { font-size: 84px; font-weight: 800; letter-spacing: -.06em; line-height: .95; font-variant-numeric: tabular-nums; }
+.home-change { font-weight: 800; font-variant-numeric: tabular-nums; }
+#home-gain[data-sign="1"] { color: var(--hit-ink); }
+#home-gain[data-sign="-1"] { color: var(--miss-ink); }
+.home-change .since { color: var(--muted); font-weight: 600; }
+.home-row { display: flex; gap: 8px; margin-top: 10px; color: var(--muted); }
+#home-week:not([hidden]) + span::before { content: "· "; }
+.week { display: grid; grid-template-columns: repeat(7, 34px); gap: 6px; padding: 0; margin: 4px 0 0; list-style: none; }
+.week li { position: relative; padding-bottom: 14px; color: var(--subtle); font: 600 12px var(--mono); }
+.week li::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #ffffff1f; }
+.week li.played::after { background: var(--accent); box-shadow: 0 0 8px #f18b4288; }
+.week li.hoy { color: var(--ink); }
+.home-actions { display: flex; flex-direction: column; gap: 10px; align-self: stretch; margin-top: 6px; }
+.chip { align-self: center; min-height: 34px; padding: 0 14px; border: 1px solid #f18b4255; border-radius: 999px; background: #f18b421a; color: #ffb37a; font: 600 11px var(--mono); letter-spacing: 1.2px; }
+.home-top { align-self: stretch; padding: 14px; border: 1px solid var(--line); border-radius: 22px; background: #15171bcc; cursor: pointer; text-align: left; }
+.home-top-head { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0 4px; border: 0; background: none; color: var(--muted); font-size: 18px; }
+.ranking.mini li { grid-template-columns: 28px 36px minmax(0, 1fr) auto; min-height: 54px; }
+.ranking.mini .bar { display: none; }
+
 /* ---------- avisos y pestañas ---------- */
 .toast { position: fixed; z-index: 3; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 12px 18px; border-radius: 999px; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: 0 10px 30px #0009; font-size: 14px; max-width: calc(100% - 32px); animation: rise .25s var(--ease); }
 
-.tabs { position: fixed; z-index: 2; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: min(360px, calc(100% - 32px)); padding: 6px; border: 1px solid var(--line); border-radius: 999px; background: #15171bd9; backdrop-filter: blur(16px); box-shadow: 0 12px 32px #000a; }
-.tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 14px; font-weight: 700; transition: background-color .2s, color .2s; }
+.tabs { position: fixed; z-index: 2; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; width: min(420px, calc(100% - 24px)); padding: 6px; border: 1px solid var(--line); border-radius: 999px; background: #15171bd9; backdrop-filter: blur(16px); box-shadow: 0 12px 32px #000a; }
+.tabs button { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 48px; padding: 0 4px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; font-weight: 700; transition: background-color .2s, color .2s; }
 .tabs button:hover { color: var(--ink); }
 .tabs svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .tabs button[data-tab="play"] svg { fill: currentColor; }

@@ -15,9 +15,32 @@
 </head>
 <body>
   <main>
-    <section id="view-play" class="view">
+    <section id="view-home" class="view home">
       <header class="top">
-        <span class="brand"><i aria-hidden="true"></i><b data-i18n="brand"></b></span>
+        <button type="button" class="brand go-home" aria-label="Ir a Inicio"><i aria-hidden="true"></i><b data-i18n="brand"></b></button>
+      </header>
+      <div class="home-hero">
+        <p class="label" data-i18n="homeKicker"></p>
+        <p id="home-rating" class="home-rating">1000</p>
+        <p id="home-change" class="home-change" hidden><span id="home-gain"></span><span id="home-since" class="since"></span></p>
+        <p class="home-row label"><span id="home-week" hidden></span><span id="home-streak"></span></p>
+        <ol id="home-days" class="week" aria-hidden="true"></ol>
+      </div>
+      <div class="home-actions">
+        <button id="home-play" class="btn primary" type="button"></button>
+        <button id="home-daily" class="btn" type="button" data-i18n="dailyChallenge"></button>
+        <button id="home-mode" class="chip" type="button" aria-label="Cambiar modo"></button>
+      </div>
+      <div id="home-top" class="home-top">
+        <button type="button" class="home-top-head"><span class="label" data-i18n="weekTop"></span><span aria-hidden="true">›</span></button>
+        <ol id="home-top3" class="ranking mini"></ol>
+        <p id="home-top-empty" class="muted" data-i18n="rankingEmpty" hidden></p>
+      </div>
+    </section>
+
+    <section id="view-play" class="view" hidden>
+      <header class="top">
+        <button type="button" class="brand go-home" aria-label="Ir a Inicio"><i aria-hidden="true"></i><b data-i18n="brand"></b></button>
         <ol id="progress-dots" class="pips" aria-hidden="true"></ol>
         <span id="progress" class="sr"></span>
         <span id="streak" class="streak" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.4 1.5c.5 2.8-3.4 4-3.4 7.6A3 3 0 0 0 8 12.2c-.6-1.8.6-3 1.6-3.9.3 1.5 1.9 2.2 1.9 3.9 0 .4-.1.8-.3 1.1A4.2 4.2 0 0 0 13 9.5c0-3.6-3-4.8-4.6-8Z"/></svg><span id="streak-n"></span></span>
@@ -140,7 +163,8 @@
   </main>
 
   <nav class="tabs">
-    <button data-tab="play" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg><span data-i18n="tabPlay"></span></button>
+    <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5 12 4.5l7.5 6V19.5h-5v-5.5h-5v5.5h-5Z"/></svg><span data-i18n="tabHome"></span></button>
+    <button data-tab="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg><span data-i18n="tabPlay"></span></button>
     <button data-tab="ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10M4 20h16"/></svg><span data-i18n="tabRanking"></span></button>
     <button data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></svg><span data-i18n="tabProfile"></span></button>
   </nav>

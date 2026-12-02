@@ -1,8 +1,8 @@
 // Service worker de Tempo (scope /tempo/app/). Red primero con copia del shell para abrir sin conexión; nunca toca /tempo/api.
-const CACHE = 'tempo-shell-v5';
+const CACHE = 'tempo-shell-v6';
 const PIECES = ['w', 'b'].flatMap((c) => [...'KQRBNP'].map((p) => `assets/pieces/contorno/${c}${p}.svg`));
 const SHELL = [
-  './', 'index.html', 'app.js', 'board.js', 'i18n.js', 'style.css', 'manifest.webmanifest',
+  './', 'index.html', 'app.js', 'board.js', 'home.js', 'i18n.js', 'style.css', 'manifest.webmanifest',
   ...PIECES, 'assets/icon-192.png', 'assets/icon-512.png',
   'assets/fonts/dm-sans-latin.woff2', 'assets/fonts/dm-sans-latin-ext.woff2',
 ];

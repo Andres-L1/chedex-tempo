@@ -1,5 +1,6 @@
 import { t, evalPhrase, formatLine, signed } from './i18n.js';
 import { renderFen } from './board.js';
+import { savedMode, modeLabel, playLabel, streakOf, weekStrip } from './home.js';
 
 // En la app Capacitor el origen es https://localhost: API absoluta y sesión por Bearer (la cookie no viaja).
 const NATIVE = window.Capacitor?.isNativePlatform?.() ?? false;
@@ -58,12 +59,14 @@ function panel(name) {
   $('#view-play').classList.toggle('solo', ['setup', 'gate', 'done'].includes(name));
 }
 
-function tab(name) {
-  for (const v of ['play', 'ranking', 'profile']) $(`#view-${v}`).hidden = v !== name;
+function tab(name, dailyOnly = false) {
+  for (const v of ['home', 'play', 'ranking', 'profile']) $(`#view-${v}`).hidden = v !== name;
   for (const b of $$('.tabs button')) {
     if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
+  if (name === 'home') renderHome();
+  if (name === 'play') openPlay(dailyOnly);
   if (name === 'ranking') loadRanking();
   if (name === 'profile') renderProfile();
 }
@@ -131,6 +134,29 @@ async function showNext() {
   }
   if (!day.mode) return showSetup(day, showNext); // primera ronda de la tanda: pantalla «Partida»
   return playRound(day.rounds[i], day);
+}
+
+// Jugar: siempre pasa primero por «Partida». Empezar sigue el reto si queda (o muestra el acceso/resumen sin cuenta)
+// y, con el reto terminado y cuenta, la práctica. dailyOnly («Reto diario» de Inicio): sin «Partida» si ya hay modo.
+async function openPlay(dailyOnly) {
+  stopTimer();
+  active = null; // una ronda a medias se reanuda con su reloj del servidor
+  practicing = false;
+  delete document.body.dataset.result;
+  panel(null);
+  hud(-1);
+  $('#turn').textContent = t.loading;
+  try { day = await api('/daily'); } catch (e) { return showError(e); }
+  const saved = store.get('tempo_mode');
+  if (dailyOnly && (saved || day.mode)) { // el modo se fija por ronda: manda el último elegido
+    day.mode = saved ? savedMode(saved) : day.mode;
+    return showNext().catch(showError);
+  }
+  showSetup(day, () => {
+    if (!user() || day.rounds.some((r) => r.status !== 'answered')) return showNext();
+    practiceMode = day.mode;
+    return nextPractice();
+  });
 }
 
 /* ---------- práctica (tras el reto, con cuenta) ---------- */
@@ -285,15 +311,7 @@ function markPlayed(date) {
   if (!days.includes(date)) store.set('tempo_days', [...days, date].slice(-400));
 }
 
-function streak() {
-  const days = new Set(store.get('tempo_days') ?? []);
-  const d = new Date();
-  const iso = () => d.toISOString().slice(0, 10);
-  if (!days.has(iso())) d.setUTCDate(d.getUTCDate() - 1);
-  let n = 0;
-  while (days.has(iso())) { n++; d.setUTCDate(d.getUTCDate() - 1); }
-  return n;
-}
+const streak = () => streakOf(store.get('tempo_days'));
 
 /* ---------- ranking y perfil ---------- */
 
@@ -340,6 +358,35 @@ async function loadRanking() {
     $('#ranking-empty').hidden = false;
     $('#ranking-empty').textContent = e.message;
   }
+}
+
+/* ---------- Inicio ---------- */
+
+async function renderHome() {
+  const mode = savedMode(store.get('tempo_mode'));
+  $('#home-play').textContent = playLabel(mode);
+  $('#home-mode').textContent = modeLabel(mode);
+  $('#home-streak').textContent = t.streakRow(streak());
+  $('#home-days').replaceChildren(...weekStrip(store.get('tempo_days')).map((d) =>
+    el('li', [d.played && 'played', d.today && 'hoy'].filter(Boolean).join(' '), d.label)));
+  const showRating = () => { $('#home-rating').textContent = day?.elo?.rating ?? store.get('tempo_rating') ?? 1000; };
+  showRating();
+  const [daily, week] = await Promise.allSettled([api('/daily'), api('/leaderboard?scope=week')]);
+  if (daily.status === 'fulfilled') { day = daily.value; showRating(); }
+  const me = user() && week.status === 'fulfilled' ? week.value.me : null;
+  $('#home-change').hidden = !me;
+  $('#home-week').hidden = !me;
+  if (me) {
+    $('#home-gain').textContent = t.weekGain(me.gain);
+    $('#home-gain').dataset.sign = Math.sign(me.gain);
+    $('#home-since').textContent = day?.elo ? ` · ${t.sinceStart(day.elo.rating - 1000)}` : '';
+    $('#home-week').textContent = t.weekRow(me.gain);
+  }
+  const top = week.status === 'fulfilled' ? week.value.users.slice(0, 3) : [];
+  const mine = user()?.username;
+  $('#home-top3').replaceChildren(...top.map((u, i) =>
+    rankRow({ pos: i + 1, name: u.username, value: signed(u.gain), share: 1, me: u.username === mine })));
+  $('#home-top-empty').hidden = top.length > 0;
 }
 
 function renderProfile() {
@@ -408,6 +455,11 @@ function init() {
   for (const b of $$('.call')) b.addEventListener('click', () => answer(b.dataset.call));
   for (const b of $$('.login')) b.addEventListener('click', startLogin);
   for (const b of $$('.tabs button')) b.addEventListener('click', () => tab(b.dataset.tab));
+  for (const b of $$('.go-home')) b.addEventListener('click', () => tab('home'));
+  $('#home-play').addEventListener('click', () => tab('play'));
+  $('#home-mode').addEventListener('click', () => tab('play'));
+  $('#home-daily').addEventListener('click', () => tab('play', true));
+  $('#home-top').addEventListener('click', () => tab('ranking'));
   $('#next').addEventListener('click', () => (practicing ? nextPractice() : showNext()).catch(showError));
   $('#change-mode').addEventListener('click', () => {
     const again = practicing ? nextPractice : showNext;
@@ -428,7 +480,7 @@ function init() {
 init();
 // Vuelta del login en nativo: Lichess redirige a com.chedex.tempo://callback y el sistema reabre la app (@capacitor/app).
 if (NATIVE) window.Capacitor.Plugins.App?.addListener('appUrlOpen', ({ url }) => {
-  if (url.startsWith(NATIVE_REDIRECT)) finishLogin(new URL(url).searchParams).then(loadDay);
+  if (url.startsWith(NATIVE_REDIRECT)) finishLogin(new URL(url).searchParams).then(() => tab('home'));
 });
 const params = new URLSearchParams(location.search);
-(location.pathname.endsWith('/callback') ? finishLogin(params) : Promise.resolve()).then(loadDay);
+(location.pathname.endsWith('/callback') ? finishLogin(params) : Promise.resolve()).then(() => tab('home'));
