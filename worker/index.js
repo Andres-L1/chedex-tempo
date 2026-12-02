@@ -177,9 +177,9 @@ async function startRound(db, s, body) {
   const asked = parseMode(body.mode);
   const r = await findRound(db, s, body.roundId);
   if (r.answered_at) throw new HttpError(409, 'round already answered');
-  // El reloj y el modo se fijan la primera vez; volver a pedirla no los cambia. Dentro de una tanda manda el modo ya elegido.
+  // El reloj y el modo se fijan la primera vez; volver a pedirla no los cambia. El modo se elige por ronda, antes de ver la posición.
   if (!r.issued_at) {
-    const mode = await batchMode(db, r.session_id, r.date, r.idx) ?? asked;
+    const mode = asked;
     await db.prepare('UPDATE rounds SET issued_at = ?, time_mode = ?, risk_mode = ? WHERE round_id = ? AND issued_at IS NULL')
       .bind(Date.now(), mode.time, mode.risk, r.round_id).run();
   }

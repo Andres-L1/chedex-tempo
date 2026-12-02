@@ -303,11 +303,9 @@ describe('API de Tempo', () => {
     vi.setSystemTime(t0 + 600_000);
     const a = await json('/round', { method: 'POST', body: { roundId: r0, call: 'white' } });
     expect(a.body).toMatchObject({ result: 'hit', delta: 0, rating: START_RATING });
-    // Misma tanda: manda el modo elegido al empezarla, aunque el cliente pida otro.
+    // El modo se elige por ronda: la siguiente puede ser otra.
     const s1 = await json('/round/start', { method: 'POST', body: { roundId: r1, mode: { time: 'fast', risk: 'low' } } });
-    expect(s1.body).toMatchObject({ seconds: null, mode: { time: 'none', risk: 'high' } });
-    await json('/round', { method: 'POST', body: { roundId: r1, call: 'black' } });
-    expect(env.DB.raw.prepare('SELECT delta FROM rounds WHERE round_id = ?').get(r1).delta).toBe(0);
+    expect(s1.body).toMatchObject({ seconds: 10, mode: { time: 'fast', risk: 'low' } });
     expect(r2).toBeTruthy();
   });
 
@@ -326,9 +324,8 @@ describe('API de Tempo', () => {
     expect(s2.body).toMatchObject({ seconds: 10, mode: { time: 'fast', risk: 'high' } });
     const a = await json('/round', { method: 'POST', body: { roundId: id, call: 'white' } });
     expect(a.body.rating).toBe(eloAfter(['hit'], rating5, 5, 1.25 * 2));
-    expect((await next()).mode).toEqual({ time: 'fast', risk: 'high' }); // resto de la tanda
     const q = (await next()).rounds[0].roundId;
-    await json('/round/start', { method: 'POST', body: { roundId: q } });
+    await json('/round/start', { method: 'POST', body: { roundId: q, mode: { time: 'fast', risk: 'normal' } } });
     vi.setSystemTime(t0 + 11_000); // rápido: 10 s
     expect((await json('/round', { method: 'POST', body: { roundId: q, call: 'white' } })).body.result).toBe('miss');
   });

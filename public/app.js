@@ -20,6 +20,7 @@ const store = {
 };
 
 let day = null;       // respuesta de /daily
+let practiceMode = null; // modo elegido en la práctica; se conserva entre rondas
 let prac = null;      // respuesta de /practice/next (misma forma, una ronda)
 let practicing = false;
 let active = null;    // { round, ctx, fen, resumed, deadline }
@@ -140,6 +141,7 @@ async function nextPractice() {
   $('#progress').textContent = t.practiceTag;
   hud(-1);
   prac = await api('/practice/next', {});
+  if (practiceMode) prac.mode = practiceMode;
   if (!prac.mode) return showSetup(prac, () => playRound(prac.rounds[0], prac));
   return playRound(prac.rounds[0], prac);
 }
@@ -168,6 +170,7 @@ function showSetup(ctx, then) {
   form.elements.risk.value = Object.hasOwn(RISK_MULT, saved.risk ?? '') ? saved.risk : 'normal';
   const update = () => {
     const mode = { time: form.elements.time.value, risk: form.elements.risk.value };
+    form.toggleAttribute('data-none', mode.time === 'none');
     const { loss, win } = stakes(ctx, mode);
     $('#setup-note').textContent = mode.time === 'none' ? t.timeNoneNote : t.riskNote(loss, win);
     $('#stake').textContent = mode.time === 'none' ? '0' : `±${Math.max(loss, win)}`;
@@ -178,6 +181,7 @@ function showSetup(ctx, then) {
   onStart = () => {
     ctx.mode = update();
     store.set('tempo_mode', ctx.mode);
+    if (practicing) practiceMode = ctx.mode;
     then().catch(showError);
   };
   $('#turn').textContent = '';
@@ -404,6 +408,10 @@ function init() {
   for (const b of $$('.login')) b.addEventListener('click', startLogin);
   for (const b of $$('.tabs button')) b.addEventListener('click', () => tab(b.dataset.tab));
   $('#next').addEventListener('click', () => (practicing ? nextPractice() : showNext()).catch(showError));
+  $('#change-mode').addEventListener('click', () => {
+    const again = practicing ? nextPractice : showNext;
+    showSetup(practicing ? prac : day, () => again());
+  });
   $('#keep-playing').addEventListener('click', () => nextPractice().catch(showError));
   $('#setup').addEventListener('submit', (e) => { e.preventDefault(); onStart?.(); });
   for (const b of $$('.switch button')) b.addEventListener('click', () => { rankScope = b.dataset.scope; loadRanking(); });
