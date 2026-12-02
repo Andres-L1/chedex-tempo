@@ -32,3 +32,29 @@ de un salto de evaluación ≥ 150 cp, desde el ply 10, y `next` son las 3 jugad
 ### Volumen por franja (`--max 50000`, un mes real)
 
 Medido el 2026-12-02 con las primeras 300.000 partidas de lichess_db_standard_rated_2026-10 (descarga en streaming, sin guardar el archivo): <1200: 60.432, 1200-1600: 88.347, 1600-2000: 77.816, >2000: 39.994 posiciones. Sobra para 5 diarias por franja; la muestra son solo las primeras partidas del mes (sesgo hacia el primer día).
+
+## Carga de posiciones en Turso
+
+`scripts/refresh-positions.js` lee el PGN en streaming, se queda con hasta 5.000 posiciones por
+franja y, solo si cada franja llega a 2.000, las inserta (`INSERT OR IGNORE`) y borra las antiguas
+que no use ninguna ronda de los últimos 3 días. Si alguna franja no llega, no toca la base y falla.
+
+### Primera carga a mano
+
+```sh
+# variables solo en la sesión de la terminal; no las guardes en archivos del repositorio
+export TURSO_DATABASE_URL=libsql://<tu-base>.turso.io
+export TURSO_AUTH_TOKEN=<token>
+curl -L https://database.lichess.org/standard/lichess_db_standard_rated_AAAA-MM.pgn.zst \
+  | zstd -dc | node scripts/refresh-positions.js - --max 300000
+```
+
+En PowerShell: `$env:TURSO_DATABASE_URL = '...'` y `$env:TURSO_AUTH_TOKEN = '...'`. El esquema
+(`worker/schema.sql`) debe estar aplicado antes. Es normal que `curl`/`zstd` acaben con error de
+tubería rota: el script deja de leer al llegar a `--max`; lo que cuenta es su salida.
+
+### Cada mes
+
+`.github/workflows/refresh-positions.yml` corre el día 5 a las 06:00 UTC (o a mano con
+"Run workflow") con el último mes publicado. Necesita los secretos del repositorio
+`TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN`.

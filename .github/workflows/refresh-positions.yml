@@ -1,0 +1,50 @@
+name: Refresh positions
+
+on:
+  schedule:
+    - cron: '0 6 5 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-positions
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Find latest Lichess dump
+        id: dump
+        run: |
+          for back in 1 2; do
+            ym=$(date -u -d "$(date -u +%Y-%m-01) -${back} month" +%Y-%m)
+            url="https://database.lichess.org/standard/lichess_db_standard_rated_${ym}.pgn.zst"
+            if curl -sfIL -o /dev/null "$url"; then
+              echo "url=$url" >> "$GITHUB_OUTPUT"
+              echo "Dump: $url"
+              exit 0
+            fi
+          done
+          echo "No published dump found for the last two months" >&2
+          exit 1
+      - name: Load positions into Turso
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          DUMP_URL: ${{ steps.dump.outputs.url }}
+        run: |
+          command -v zstd >/dev/null || sudo apt-get install -y zstd
+          # node stops reading at --max, so curl/zstd die of SIGPIPE: without pipefail the
+          # step's status is node's, which is what decides whether the load succeeded.
+          set +o pipefail
+          curl -sSL "$DUMP_URL" | zstd -dc | node scripts/refresh-positions.js - --max 300000

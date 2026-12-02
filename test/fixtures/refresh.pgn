@@ -1,0 +1,39 @@
+[Event "Rated Blitz game"]
+[Site "https://lichess.org/banda"]
+[White "BlancasDePrueba"]
+[Black "NegrasDePrueba"]
+[Result "1-0"]
+[WhiteElo "1000"]
+[BlackElo "1000"]
+
+1. e4 { [%eval 0.2] [%clk 0:03:00] } 1... e5 { [%eval 0.2] [%clk 0:03:00] } 2. Nf3 { [%eval 0.2] } 2... Nc6 { [%eval 2.5] } 3. Bc4 { [%eval 0.3] } 3... Bc5 { [%eval 0.3] } 4. c3 { [%eval 0.3] } 4... Nf6 { [%eval 0.3] } 5. d3 { [%eval 0.3] } 5... d6 { [%eval 0.3] } 6. O-O { [%eval 0.3] } 6... O-O?? { [%eval #3] } 7. Re1 { [%eval 0.3] } 7... a6 { [%eval 0.35] } 8. Bb3 { [%eval 0.3] } 8... Ba7 { [%eval 0.3] } 9. h3 { [%eval 0.3] } 9... h6 { [%eval 0.2] } 10. Nbd2 { [%eval 0.2] } 10... Re8 { [%eval -1.5] } 11. Nf1 { [%eval -1.5] } 11... Be6 { [%eval -1.5] } 12. Ng3 { [%eval -1.5] } 12... d5 { [%eval -1.5] } 13. exd5 { [%eval -1.5] } 13... Nxd5 1-0
+
+[Event "Rated Blitz game"]
+[Site "https://lichess.org/bandb"]
+[White "BlancasDePrueba"]
+[Black "NegrasDePrueba"]
+[Result "1-0"]
+[WhiteElo "1400"]
+[BlackElo "1400"]
+
+1. e4 { [%eval 0.2] [%clk 0:03:00] } 1... e5 { [%eval 0.2] [%clk 0:03:00] } 2. Nf3 { [%eval 0.2] } 2... Nc6 { [%eval 2.5] } 3. Bc4 { [%eval 0.3] } 3... Bc5 { [%eval 0.3] } 4. c3 { [%eval 0.3] } 4... Nf6 { [%eval 0.3] } 5. d3 { [%eval 0.3] } 5... d6 { [%eval 0.3] } 6. O-O { [%eval 0.3] } 6... O-O?? { [%eval #3] } 7. Re1 { [%eval 0.3] } 7... a6 { [%eval 0.35] } 8. Bb3 { [%eval 0.3] } 8... Ba7 { [%eval 0.3] } 9. h3 { [%eval 0.3] } 9... h6 { [%eval 0.2] } 10. Nbd2 { [%eval 0.2] } 10... Re8 { [%eval -1.5] } 11. Nf1 { [%eval -1.5] } 11... Be6 { [%eval -1.5] } 12. Ng3 { [%eval -1.5] } 12... d5 { [%eval -1.5] } 13. exd5 { [%eval -1.5] } 13... Nxd5 1-0
+
+[Event "Rated Blitz game"]
+[Site "https://lichess.org/bandc"]
+[White "BlancasDePrueba"]
+[Black "NegrasDePrueba"]
+[Result "1-0"]
+[WhiteElo "1600"]
+[BlackElo "1600"]
+
+1. e4 { [%eval 0.2] [%clk 0:03:00] } 1... e5 { [%eval 0.2] [%clk 0:03:00] } 2. Nf3 { [%eval 0.2] } 2... Nc6 { [%eval 2.5] } 3. Bc4 { [%eval 0.3] } 3... Bc5 { [%eval 0.3] } 4. c3 { [%eval 0.3] } 4... Nf6 { [%eval 0.3] } 5. d3 { [%eval 0.3] } 5... d6 { [%eval 0.3] } 6. O-O { [%eval 0.3] } 6... O-O?? { [%eval #3] } 7. Re1 { [%eval 0.3] } 7... a6 { [%eval 0.35] } 8. Bb3 { [%eval 0.3] } 8... Ba7 { [%eval 0.3] } 9. h3 { [%eval 0.3] } 9... h6 { [%eval 0.2] } 10. Nbd2 { [%eval 0.2] } 10... Re8 { [%eval -1.5] } 11. Nf1 { [%eval -1.5] } 11... Be6 { [%eval -1.5] } 12. Ng3 { [%eval -1.5] } 12... d5 { [%eval -1.5] } 13. exd5 { [%eval -1.5] } 13... Nxd5 1-0
+
+[Event "Rated Blitz game"]
+[Site "https://lichess.org/bandd"]
+[White "BlancasDePrueba"]
+[Black "NegrasDePrueba"]
+[Result "1-0"]
+[WhiteElo "2200"]
+[BlackElo "2200"]
+
+1. e4 { [%eval 0.2] [%clk 0:03:00] } 1... e5 { [%eval 0.2] [%clk 0:03:00] } 2. Nf3 { [%eval 0.2] } 2... Nc6 { [%eval 2.5] } 3. Bc4 { [%eval 0.3] } 3... Bc5 { [%eval 0.3] } 4. c3 { [%eval 0.3] } 4... Nf6 { [%eval 0.3] } 5. d3 { [%eval 0.3] } 5... d6 { [%eval 0.3] } 6. O-O { [%eval 0.3] } 6... O-O?? { [%eval #3] } 7. Re1 { [%eval 0.3] } 7... a6 { [%eval 0.35] } 8. Bb3 { [%eval 0.3] } 8... Ba7 { [%eval 0.3] } 9. h3 { [%eval 0.3] } 9... h6 { [%eval 0.2] } 10. Nbd2 { [%eval 0.2] } 10... Re8 { [%eval -1.5] } 11. Nf1 { [%eval -1.5] } 11... Be6 { [%eval -1.5] } 12. Ng3 { [%eval -1.5] } 12... d5 { [%eval -1.5] } 13. exd5 { [%eval -1.5] } 13... Nxd5 1-0
