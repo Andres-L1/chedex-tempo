@@ -1,14 +1,17 @@
-import { grade, applyRound, START_RATING } from '../src/core/score.js';
-import { dailyPositions } from '../src/core/daily.js';
+import { grade, difficulty, eloStep, modeMultiplier, TIME_MODES, RISK_MODES, START_RATING } from '../src/core/score.js';
+import { dailyPositions, DAILY_COUNT } from '../src/core/daily.js';
 import { bandOf } from '../src/core/pick.js';
 import { tursoDb } from './turso.js';
 
-const ROUND_SECONDS = 20;
 const MAX_BODY = 1024;
 const CALLS = new Set(['white', 'black', 'equal']);
 const BANDS = new Set(['<1200', '1200-1600', '1600-2000', '>2000']);
 const ANON_BAND = '1200-1600';
 const COOKIE = 'tempo_sid';
+const PRACTICE_MAX = 300;   // rondas de práctica por día (sesión o cuenta)
+const PRACTICE_RECENT = 50; // no repetir posiciones de las últimas N rondas
+const MIN_ROUNDS = 10;      // rondas para aparecer en el ranking
+const TOP = 100;
 
 class HttpError extends Error {
   constructor(status, msg) { super(msg); this.status = status; }
@@ -45,12 +48,16 @@ function cors(request) {
   };
 }
 
-async function getSession(request, db) {
+// Sesión existente o null; no crea ninguna (el ranking no debe abrir sesiones).
+async function findSession(request, db) {
   const sid = /(?:^|;\s*)tempo_sid=([0-9a-f-]{36})/.exec(request.headers.get('cookie') ?? '')?.[1]
     ?? /^Bearer ([0-9a-f-]{36})$/i.exec(request.headers.get('authorization') ?? '')?.[1];
-  const row = sid && await db.prepare('SELECT id, user_id FROM sessions WHERE id = ?').bind(sid).first();
-  if (row) return { session: row };
-  return newSession(db, null);
+  return (sid && await db.prepare('SELECT id, user_id FROM sessions WHERE id = ?').bind(sid).first()) || null;
+}
+
+async function getSession(request, db) {
+  const row = await findSession(request, db);
+  return row ? { session: row } : newSession(db, null);
 }
 
 async function newSession(db, userId) {
@@ -62,18 +69,46 @@ async function newSession(db, userId) {
   };
 }
 
-// Rondas del dÃ­a de esta sesiÃ³n o, con cuenta, de cualquier sesiÃ³n del usuario.
+// Rondas del reto del día (idx 0-4) de esta sesión o, con cuenta, de cualquier sesión del usuario.
 const ownRounds = (db, s, date) => db.prepare(
-  `SELECT r.round_id, r.issued_at, r.answered_at, r.result FROM rounds r JOIN sessions s ON s.id = r.session_id
-   WHERE r.date = ? AND (r.session_id = ? OR s.user_id = ?) ORDER BY r.session_id = ? DESC, r.idx`,
+  `SELECT r.round_id, r.issued_at, r.answered_at, r.result, r.time_mode, r.risk_mode FROM rounds r JOIN sessions s ON s.id = r.session_id
+   WHERE r.date = ? AND r.idx < ${DAILY_COUNT} AND (r.session_id = ? OR s.user_id = ?) ORDER BY r.session_id = ? DESC, r.idx`,
 ).bind(date, s.id, s.user_id, s.id).all();
+
+const roundView = (r) => ({
+  roundId: r.round_id,
+  status: r.answered_at ? 'answered' : r.issued_at ? 'started' : 'pending',
+  ...(r.result && { result: r.result }),
+});
+
+const userBand = async (db, s) => (s.user_id
+  && (await db.prepare('SELECT band FROM users WHERE id = ?').bind(s.user_id).first())?.band) || ANON_BAND;
+
+// Rondas de esta sesión o, con cuenta, de cualquier sesión del usuario.
+const SCOPE = 'FROM rounds r JOIN sessions s ON s.id = r.session_id WHERE (r.session_id = ? OR s.user_id = ?)';
+// Rondas que cuentan para ELO y ranking: respondidas y no jugadas «sin tiempo» (NULL = anteriores a los modos = normal).
+const COUNTED = "r.result IS NOT NULL AND COALESCE(r.time_mode, 'normal') != 'none'";
+
+// Una tanda son 5 rondas seguidas (idx 0-4 el reto, 5-9, 10-14… la práctica) y comparte el modo elegido al empezarla.
+const batchMode = async (db, sessionId, date, idx) => {
+  const m = await db.prepare(
+    `SELECT time_mode AS time, risk_mode AS risk FROM rounds WHERE session_id = ? AND date = ? AND idx / ${DAILY_COUNT} = ? AND time_mode IS NOT NULL LIMIT 1`,
+  ).bind(sessionId, date, Math.floor(idx / DAILY_COUNT)).first();
+  return m ? { time: m.time, risk: m.risk } : null;
+};
+
+function parseMode(mode) {
+  if (mode === undefined) return { time: 'normal', risk: 'normal' };
+  if (!mode || typeof mode !== 'object' || !Object.hasOwn(TIME_MODES, mode.time) || !Object.hasOwn(RISK_MODES, mode.risk)) {
+    throw new HttpError(400, 'invalid mode');
+  }
+  return { time: mode.time, risk: mode.risk };
+}
 
 async function daily(url, db, s) {
   let band = url.searchParams.get('band');
   if (band !== null && !BANDS.has(band)) throw new HttpError(400, 'invalid band');
-  if (!band) band = s.user_id
-    ? (await db.prepare('SELECT band FROM users WHERE id = ?').bind(s.user_id).first())?.band ?? ANON_BAND
-    : ANON_BAND;
+  if (!band) band = await userBand(db, s);
   const date = today();
   let { results } = await ownRounds(db, s, date);
   if (!results.length) {
@@ -87,20 +122,48 @@ async function daily(url, db, s) {
       `SELECT p.band FROM rounds r JOIN positions p ON p.id = r.position_id WHERE r.round_id = ?`,
     ).bind(results[0].round_id).first())?.band ?? band;
   }
-  return {
-    date, band,
-    rounds: results.slice(0, 5).map((r) => ({
-      roundId: r.round_id,
-      status: r.answered_at ? 'answered' : r.issued_at ? 'started' : 'pending',
-      ...(r.result && { result: r.result }),
-    })),
-  };
+  const rounds = results.slice(0, DAILY_COUNT);
+  const m = rounds.find((r) => r.time_mode);
+  return { date, band, mode: m ? { time: m.time_mode, risk: m.risk_mode } : null, elo: await currentRating(db, s), rounds: rounds.map(roundView) };
+}
+
+// Práctica ilimitada (solo con cuenta): ronda con posición aleatoria de su franja, idx >= 5 de hoy.
+// Misma forma que /daily con una ronda; si queda una sin responder la devuelve (recargar no salta posiciones).
+// mode = el de su tanda si ya empezó; null = primera ronda de una tanda nueva (el cliente muestra «Partida»).
+async function practiceNext(db, s) {
+  if (!s.user_id) throw new HttpError(401, 'login required');
+  const date = today();
+  const band = await userBand(db, s);
+  const out = async (sessionId, idx, round) =>
+    ({ date, band, mode: await batchMode(db, sessionId, date, idx), elo: await currentRating(db, s), rounds: [round] });
+  const open = await db.prepare(
+    `SELECT r.round_id, r.session_id, r.idx, r.issued_at, r.answered_at, r.result ${SCOPE} AND r.date = ? AND r.idx >= ${DAILY_COUNT}
+     AND r.answered_at IS NULL ORDER BY r.idx DESC LIMIT 1`,
+  ).bind(s.id, s.user_id, date).first();
+  if (open) return out(open.session_id, open.idx, roundView(open));
+  const { n } = await db.prepare(`SELECT COUNT(*) AS n ${SCOPE} AND r.date = ? AND r.idx >= ${DAILY_COUNT}`)
+    .bind(s.id, s.user_id, date).first();
+  if (n >= PRACTICE_MAX) throw new HttpError(429, 'daily practice limit');
+  // Primero posiciones no vistas en las últimas 50 rondas; si la franja tiene pocas (dev), se repite.
+  const pos = await db.prepare(
+    `SELECT id FROM positions WHERE band = ? ORDER BY id IN (
+       SELECT r.position_id ${SCOPE} ORDER BY r.date DESC, r.idx DESC LIMIT ${PRACTICE_RECENT}), RANDOM() LIMIT 1`,
+  ).bind(band, s.id, s.user_id).first();
+  if (!pos) throw new HttpError(503, 'no positions');
+  const { idx } = await db.prepare('SELECT MAX(COALESCE(MAX(idx) + 1, 0), ?) AS idx FROM rounds WHERE session_id = ? AND date = ?')
+    .bind(DAILY_COUNT, s.id, date).first();
+  const roundId = crypto.randomUUID();
+  // Dos peticiones a la vez pueden calcular el mismo idx: UNIQUE lo impide y la segunda recibe 409.
+  const { meta } = await db.prepare('INSERT OR IGNORE INTO rounds (round_id, session_id, date, idx, position_id) VALUES (?, ?, ?, ?, ?)')
+    .bind(roundId, s.id, date, idx, pos.id).run();
+  if (!meta.changes) throw new HttpError(409, 'try again');
+  return out(s.id, idx, { roundId, status: 'pending' });
 }
 
 async function findRound(db, s, roundId) {
   if (typeof roundId !== 'string' || roundId.length > 64) throw new HttpError(400, 'invalid roundId');
   const r = await db.prepare(
-    `SELECT r.*, p.fen, p.cp, p.next_json FROM rounds r JOIN sessions s ON s.id = r.session_id
+    `SELECT r.*, p.fen, p.cp, p.band, p.next_json FROM rounds r JOIN sessions s ON s.id = r.session_id
      LEFT JOIN positions p ON p.id = r.position_id WHERE r.round_id = ? AND (r.session_id = ? OR s.user_id = ?)`,
   ).bind(roundId, s.id, s.user_id).first();
   if (!r) throw new HttpError(404, 'round not found');
@@ -108,19 +171,31 @@ async function findRound(db, s, roundId) {
   return r;
 }
 
+const modeOf = (r) => ({ time: r.time_mode ?? 'normal', risk: r.risk_mode ?? 'normal' });
+
 async function startRound(db, s, body) {
+  const asked = parseMode(body.mode);
   const r = await findRound(db, s, body.roundId);
   if (r.answered_at) throw new HttpError(409, 'round already answered');
-  // El reloj arranca la primera vez; volver a pedirla no lo reinicia.
-  await db.prepare('UPDATE rounds SET issued_at = ? WHERE round_id = ? AND issued_at IS NULL').bind(Date.now(), r.round_id).run();
-  return { roundId: r.round_id, fen: r.fen, seconds: ROUND_SECONDS };
+  // El reloj y el modo se fijan la primera vez; volver a pedirla no los cambia. Dentro de una tanda manda el modo ya elegido.
+  if (!r.issued_at) {
+    const mode = await batchMode(db, r.session_id, r.date, r.idx) ?? asked;
+    await db.prepare('UPDATE rounds SET issued_at = ?, time_mode = ?, risk_mode = ? WHERE round_id = ? AND issued_at IS NULL')
+      .bind(Date.now(), mode.time, mode.risk, r.round_id).run();
+  }
+  const mode = modeOf(await db.prepare('SELECT time_mode, risk_mode FROM rounds WHERE round_id = ?').bind(r.round_id).first());
+  return { roundId: r.round_id, fen: r.fen, seconds: TIME_MODES[mode.time].seconds, mode };
 }
 
-async function sessionRating(db, sessionId) {
-  const { results } = await db.prepare(
-    'SELECT result FROM rounds WHERE session_id = ? AND result IS NOT NULL ORDER BY answered_at',
-  ).bind(sessionId).all();
-  return results.reduce((rt, r) => applyRound(rt, r.result), START_RATING);
+// Tempo ELO actual (cuenta: users.rating; sin cuenta: el de su última ronda) y rondas ya respondidas (para K).
+async function currentRating(db, s) {
+  const { n } = await db.prepare(`SELECT COUNT(*) AS n ${SCOPE} AND ${COUNTED}`).bind(s.id, s.user_id).first();
+  const row = s.user_id
+    ? await db.prepare('SELECT rating FROM users WHERE id = ?').bind(s.user_id).first()
+    : await db.prepare(
+      'SELECT rating_after AS rating FROM rounds WHERE session_id = ? AND rating_after IS NOT NULL ORDER BY answered_at DESC LIMIT 1',
+    ).bind(s.id).first();
+  return { rating: row?.rating ?? START_RATING, played: n };
 }
 
 async function answerRound(db, s, body) {
@@ -129,20 +204,18 @@ async function answerRound(db, s, body) {
   if (r.answered_at) throw new HttpError(409, 'round already answered');
   if (!r.issued_at) throw new HttpError(409, 'round not started');
   const now = Date.now();
-  const result = now - r.issued_at > ROUND_SECONDS * 1000 ? 'miss' : grade(body.call, r.cp);
+  const mode = modeOf(r);
+  const secs = TIME_MODES[mode.time].seconds; // null = sin tiempo: sin límite en servidor
+  const result = secs && now - r.issued_at > secs * 1000 ? 'miss' : grade(body.call, r.cp);
+  const cur = await currentRating(db, s);
+  const { delta, rating } = eloStep(cur.rating, difficulty(r.band, r.cp), result, cur.played, modeMultiplier(mode.time, mode.risk));
   const { meta } = await db.prepare(
-    'UPDATE rounds SET answered_at = ?, call = ?, result = ? WHERE round_id = ? AND answered_at IS NULL',
-  ).bind(now, body.call, result, r.round_id).run();
-  if (!meta.changes) throw new HttpError(409, 'round already answered'); // envÃ­o concurrente: gana el primero
-  let rating;
-  if (s.user_id) {
-    const u = await db.prepare('SELECT rating FROM users WHERE id = ?').bind(s.user_id).first();
-    rating = applyRound(u.rating, result);
-    await db.prepare('UPDATE users SET rating = ? WHERE id = ?').bind(rating, s.user_id).run();
-  } else {
-    rating = await sessionRating(db, s.id);
-  }
-  return { result, cp: r.cp, next: JSON.parse(r.next_json), rating };
+    'UPDATE rounds SET answered_at = ?, call = ?, result = ?, delta = ?, rating_after = ? WHERE round_id = ? AND answered_at IS NULL',
+  ).bind(now, body.call, result, delta, rating, r.round_id).run();
+  if (!meta.changes) throw new HttpError(409, 'round already answered'); // envío concurrente: gana el primero
+  // shortcut: dos rondas distintas respondidas a la vez leen el mismo rating y gana la última escritura; aceptable (raro).
+  if (s.user_id) await db.prepare('UPDATE users SET rating = ? WHERE id = ?').bind(rating, s.user_id).run();
+  return { result, cp: r.cp, next: JSON.parse(r.next_json), rating, delta };
 }
 
 async function lichessLogin(db, ctx, body) {
@@ -163,19 +236,31 @@ async function lichessLogin(db, ctx, body) {
   const sid = ctx.session.id;
   const { meta } = await db.prepare('UPDATE sessions SET user_id = ? WHERE id = ? AND user_id IS NULL').bind(id, sid).run();
   if (meta.changes) {
-    // AsociaciÃ³n Ãºnica: se suman las rondas anÃ³nimas salvo dÃ­as que la cuenta ya jugÃ³ en otra sesiÃ³n.
+    // Asociación única: se suman las rondas anónimas salvo días que la cuenta ya jugó en otra sesión.
     const played = new Set((await db.prepare(
       'SELECT DISTINCT r.date FROM rounds r JOIN sessions s ON s.id = r.session_id WHERE s.user_id = ? AND s.id != ?',
     ).bind(id, sid).all()).results.map((r) => r.date));
     const del = db.prepare('DELETE FROM rounds WHERE session_id = ? AND date = ?');
     if (played.size) await db.batch([...played].map((date) => del.bind(sid, date)));
+    // Se recalculan sobre el ELO de la cuenta (si la posición ya no existe, dificultad por defecto).
     const { results } = await db.prepare(
-      'SELECT result FROM rounds WHERE session_id = ? AND result IS NOT NULL ORDER BY answered_at',
+      `SELECT r.round_id, r.result, r.time_mode, r.risk_mode, p.band, p.cp FROM rounds r LEFT JOIN positions p ON p.id = r.position_id
+       WHERE r.session_id = ? AND ${COUNTED} ORDER BY r.answered_at`,
     ).bind(sid).all();
     if (results.length) {
       const u = await db.prepare('SELECT rating FROM users WHERE id = ?').bind(id).first();
-      const rating = results.reduce((rt, r) => applyRound(rt, r.result), u.rating);
-      await db.prepare('UPDATE users SET rating = ? WHERE id = ?').bind(rating, id).run();
+      let { n: played } = await db.prepare(
+        `SELECT COUNT(*) AS n FROM rounds r JOIN sessions s ON s.id = r.session_id WHERE s.user_id = ? AND s.id != ? AND ${COUNTED}`,
+      ).bind(id, sid).first();
+      let rating = u.rating;
+      const upd = db.prepare('UPDATE rounds SET delta = ?, rating_after = ? WHERE round_id = ?');
+      const steps = results.map((r) => {
+        const { time, risk } = modeOf(r);
+        const step = eloStep(rating, difficulty(r.band, r.cp ?? 0), r.result, played++, modeMultiplier(time, risk));
+        rating = step.rating;
+        return upd.bind(step.delta, step.rating, r.round_id);
+      });
+      await db.batch([...steps, db.prepare('UPDATE users SET rating = ? WHERE id = ?').bind(rating, id)]);
     }
   }
   ctx.session.user_id = id;
@@ -183,10 +268,33 @@ async function lichessLogin(db, ctx, body) {
   return { username: u.username, rating: u.rating };
 }
 
-async function leaderboard(url, db) {
-  if ((url.searchParams.get('scope') ?? 'global') !== 'global') throw new HttpError(400, 'invalid scope');
-  const { results } = await db.prepare('SELECT username, rating FROM users ORDER BY rating DESC, id LIMIT 100').all();
-  return { users: results };
+// global: Tempo ELO actual (≥10 rondas en total). week: ELO ganado en los 7 últimos días UTC (≥10 rondas con ELO esa semana).
+// shortcut: agrega a todos los usuarios en cada petición; con miles de jugadores, cachear o llevar contadores en users.
+async function leaderboard(url, request, db) {
+  const scope = url.searchParams.get('scope') ?? 'global';
+  if (scope !== 'global' && scope !== 'week') throw new HttpError(400, 'invalid scope');
+  const key = scope === 'global' ? 'rating' : 'gain';
+  const since = new Date(Date.now() - 6 * 86400_000).toISOString().slice(0, 10);
+  const { results } = scope === 'global'
+    ? await db.prepare(
+      `SELECT u.id, u.username, u.rating, COUNT(r.round_id) AS rounds FROM users u
+       LEFT JOIN sessions s ON s.user_id = u.id LEFT JOIN rounds r ON r.session_id = s.id AND ${COUNTED}
+       GROUP BY u.id ORDER BY u.rating DESC, u.id`,
+    ).all()
+    : await db.prepare(
+      `SELECT u.id, u.username, SUM(r.delta) AS gain, COUNT(*) AS rounds FROM rounds r
+       JOIN sessions s ON s.id = r.session_id JOIN users u ON u.id = s.user_id
+       WHERE r.date >= ? AND r.delta IS NOT NULL AND ${COUNTED} GROUP BY u.id ORDER BY gain DESC, u.id`,
+    ).bind(since).all();
+  const ranked = results.filter((u) => u.rounds >= MIN_ROUNDS);
+  const data = { scope, users: ranked.slice(0, TOP).map((u) => ({ username: u.username, [key]: u[key], rounds: u.rounds })) };
+  const userId = (await findSession(request, db))?.user_id;
+  if (userId) {
+    const mine = results.find((u) => u.id === userId);
+    const pos = ranked.findIndex((u) => u.id === userId);
+    data.me = { position: pos === -1 ? null : pos + 1, [key]: mine?.[key] ?? 0, rounds: mine?.rounds ?? 0 };
+  }
+  return data;
 }
 
 // La PWA vive en dist/tempo/app (scripts/build-web.js). Rutas sin extensión (p. ej. /callback de OAuth) devuelven index.html.
@@ -211,10 +319,11 @@ export default {
     const headers = () => ({ ...corsHeaders, ...(ctx.cookie && { 'set-cookie': ctx.cookie }) });
     try {
       let data;
-      if (route === 'GET /leaderboard') data = await leaderboard(url, db);
+      if (route === 'GET /leaderboard') data = await leaderboard(url, request, db);
       else {
         const handlers = {
           'GET /daily': () => daily(url, db, ctx.session),
+          'POST /practice/next': () => practiceNext(db, ctx.session),
           'POST /round/start': async () => startRound(db, ctx.session, await readJson(request)),
           'POST /round': async () => answerRound(db, ctx.session, await readJson(request)),
           'POST /auth/lichess': async () => lichessLogin(db, ctx, await readJson(request)),
