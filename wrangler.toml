@@ -1,0 +1,15 @@
+# Worker de Tempo. Placeholders: rellenar en local, sin subir IDs reales ni secretos.
+name = "chedex-tempo"
+main = "worker/index.js"
+compatibility_date = "2026-11-01"
+
+# Toda la app vive en chedex.app/tempo/* salvo la landing /tempo (servida por la web de Chedex).
+routes = [
+  { pattern = "chedex.app/tempo/api/*", zone_name = "chedex.app" }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chedex-tempo"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+# Esquema: npx wrangler d1 execute chedex-tempo --file worker/schema.sql
