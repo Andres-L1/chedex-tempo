@@ -210,6 +210,25 @@ describe('API de Tempo', () => {
     expect(second.body.rounds.map(r => r.roundId)).toEqual(first.body.rounds.map(r => r.roundId));
   });
 
+  it('cerrar sesión: sesión anónima nueva y la cuenta sigue; borrar cuenta: exige login y confirmación y elimina todo', async () => {
+    expect((await call('/auth/delete', { method: 'POST', body: { confirm: true } })).status).toBe(401);
+    mockLichess({ id: 'ana', username: 'Ana' });
+    await json('/auth/lichess', { method: 'POST', body: { token: 't' } });
+    await playAll('white');
+    const db = env.DB.raw;
+    const out = await json('/auth/logout', { method: 'POST', body: {} });
+    expect(out.body).toEqual({ ok: true });
+    expect(db.prepare("SELECT COUNT(*) n FROM users WHERE id = 'ana'").get().n).toBe(1);
+    expect((await call('/practice/next', { method: 'POST', body: {} })).status).toBe(401); // ya anónimo
+    await json('/auth/lichess', { method: 'POST', body: { token: 't' } });
+    expect((await call('/auth/delete', { method: 'POST', body: {} })).status).toBe(400);
+    expect((await json('/auth/delete', { method: 'POST', body: { confirm: true } })).body).toEqual({ ok: true });
+    expect(db.prepare('SELECT COUNT(*) n FROM users').get().n).toBe(0);
+    expect(db.prepare('SELECT COUNT(*) n FROM rounds').get().n).toBe(0);
+    expect(db.prepare('SELECT COUNT(*) n FROM sessions WHERE user_id IS NOT NULL').get().n).toBe(0);
+    expect((await call('/practice/next', { method: 'POST', body: {} })).status).toBe(401);
+  });
+
   it('token rechazado por Lichess → 401 y sin usuario', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
     expect((await call('/auth/lichess', { method: 'POST', body: { token: 'bad' } })).status).toBe(401);

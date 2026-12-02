@@ -17,3 +17,7 @@ Los datos anteriores se guardan en una base de datos de [Turso](https://turso.te
 ## Qué es público
 
 El ranking (Global y Semana) muestra el `username` de Lichess, el Tempo ELO o lo ganado en los últimos 7 días y el número de rondas de quienes iniciaron sesión y tienen al menos 10 rondas. Quien juega sin cuenta no aparece.
+
+## Cerrar sesión y borrar la cuenta
+
+En Perfil: «Cerrar sesión» (`POST /auth/logout`, la cuenta se conserva) y «Borrar mi cuenta de Tempo» (`POST /auth/delete`, exige `confirm: true`): elimina usuario, rondas y sesiones al instante. Irreversible; la cuenta de Lichess no se toca.

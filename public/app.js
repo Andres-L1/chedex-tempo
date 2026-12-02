@@ -395,6 +395,7 @@ function renderProfile() {
   $('#profile-avatar').textContent = u ? u.username[0].toUpperCase() : '?';
   $('#profile-anon').hidden = Boolean(u);
   $('#profile-login').hidden = Boolean(u);
+  $('#account').hidden = !u;
   $('#profile-rating').textContent = store.get('tempo_rating') ?? '—';
   $('#profile-streak').textContent = t.streak(streak());
   dots($('#profile-dots'));
@@ -454,6 +455,17 @@ function init() {
   $('#ring').setAttribute('aria-label', t.secondsLeft);
   for (const b of $$('.call')) b.addEventListener('click', () => answer(b.dataset.call));
   for (const b of $$('.login')) b.addEventListener('click', startLogin);
+  const leave = async (path, body, msg, clear) => {
+    try { await api(path, body); } catch (e) { return toast(e.message); }
+    for (const k of ['tempo_user', 'tempo_rating', ...clear]) store.set(k, null);
+    day = null; prac = null; practicing = false; practiceMode = null;
+    tab('home');
+    toast(msg);
+  };
+  $('#logout').addEventListener('click', () => leave('/auth/logout', {}, t.loggedOut, []));
+  $('#delete-account').addEventListener('click', () => {
+    if (confirm(t.deleteConfirm)) leave('/auth/delete', { confirm: true }, t.deleted, ['tempo_days', 'tempo_mode']);
+  });
   for (const b of $$('.tabs button')) b.addEventListener('click', () => tab(b.dataset.tab));
   for (const b of $$('.go-home')) b.addEventListener('click', () => tab('home'));
   $('#home-play').addEventListener('click', () => tab('play'));

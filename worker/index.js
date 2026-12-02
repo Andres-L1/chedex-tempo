@@ -218,6 +218,26 @@ async function answerRound(db, s, body) {
   return { result, cp: r.cp, next: JSON.parse(r.next_json), rating, delta };
 }
 
+// Cerrar sesión: esta sesión queda como estaba (volver a entrar recupera el historial) y el cliente recibe una anónima nueva.
+async function logout(db, ctx) {
+  Object.assign(ctx, await newSession(db, null));
+  return { ok: true };
+}
+
+// Borrar la cuenta: elimina usuario, sus sesiones y todas sus rondas; el cliente recibe una sesión anónima nueva.
+async function deleteAccount(db, ctx, body) {
+  const uid = ctx.session.user_id;
+  if (!uid) throw new HttpError(401, 'login required');
+  if (body.confirm !== true) throw new HttpError(400, 'confirm required');
+  await db.batch([
+    db.prepare('DELETE FROM rounds WHERE session_id IN (SELECT id FROM sessions WHERE user_id = ?)').bind(uid),
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(uid),
+    db.prepare('DELETE FROM users WHERE id = ?').bind(uid),
+  ]);
+  Object.assign(ctx, await newSession(db, null));
+  return { ok: true };
+}
+
 async function lichessLogin(db, ctx, body) {
   const token = body.token;
   if (typeof token !== 'string' || !token || token.length > 256) throw new HttpError(400, 'invalid token');
@@ -327,6 +347,8 @@ export default {
           'POST /round/start': async () => startRound(db, ctx.session, await readJson(request)),
           'POST /round': async () => answerRound(db, ctx.session, await readJson(request)),
           'POST /auth/lichess': async () => lichessLogin(db, ctx, await readJson(request)),
+          'POST /auth/logout': () => logout(db, ctx),
+          'POST /auth/delete': async () => deleteAccount(db, ctx, await readJson(request)),
         };
         if (!handlers[route]) throw new HttpError(404, 'not found');
         ctx = await getSession(request, db);
