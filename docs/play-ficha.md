@@ -12,7 +12,7 @@ de publicar.
 | Alternativas | `Tempo: ¿quién está mejor?` (25) · `Tempo · Chedex` (14) |
 | Idioma predeterminado | Español (España) – es-ES |
 | App o juego | Juego |
-| Gratis o de pago | Gratis |
+| Gratis o de pago | **De pago: 5 € (pago único).** No se puede volver a «gratis» una vez publicada de pago; requiere perfil de pagos en Play Console. |
 | Categoría | Juegos › Tablero |
 | Etiquetas sugeridas | Ajedrez, Puzles, Entrenamiento mental |
 | Correo de contacto | (el de soporte de Chedex) |
