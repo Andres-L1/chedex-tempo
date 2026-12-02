@@ -1,0 +1,16 @@
+{
+  "name": "chedex-tempo",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  }
+}
