@@ -8,8 +8,8 @@ routes = [
   { pattern = "chedex.app/tempo/api/*", zone_name = "chedex.app" }
 ]
 
-[[d1_databases]]
-binding = "DB"
-database_name = "chedex-tempo"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
-# Esquema: npx wrangler d1 execute chedex-tempo --file worker/schema.sql
+# Base de datos: Turso (libSQL por HTTPS), una base PROPIA de Tempo, nunca la de Chedex.
+# Ambas variables son secretos; no se escriben aquí:
+#   npx wrangler secret put TURSO_DATABASE_URL   (libsql://... o https://...)
+#   npx wrangler secret put TURSO_AUTH_TOKEN
+# Esquema: aplicar worker/schema.sql en esa base (p. ej. turso db shell <base> < worker/schema.sql).

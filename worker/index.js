@@ -1,6 +1,7 @@
 import { grade, applyRound, START_RATING } from '../src/core/score.js';
 import { dailyPositions } from '../src/core/daily.js';
 import { bandOf } from '../src/core/pick.js';
+import { tursoDb } from './turso.js';
 
 const ROUND_SECONDS = 10;
 const MAX_BODY = 1024;
@@ -45,7 +46,7 @@ async function newSession(db, userId) {
   };
 }
 
-// Rondas del día de esta sesión o, con cuenta, de cualquier sesión del usuario.
+// Rondas del dÃ­a de esta sesiÃ³n o, con cuenta, de cualquier sesiÃ³n del usuario.
 const ownRounds = (db, s, date) => db.prepare(
   `SELECT r.round_id, r.issued_at, r.answered_at, r.result FROM rounds r JOIN sessions s ON s.id = r.session_id
    WHERE r.date = ? AND (r.session_id = ? OR s.user_id = ?) ORDER BY r.session_id = ? DESC, r.idx`,
@@ -63,7 +64,7 @@ async function daily(url, db, s) {
     const pool = (await db.prepare('SELECT id FROM positions WHERE band = ?').bind(band).all()).results;
     const ins = db.prepare('INSERT OR IGNORE INTO rounds (round_id, session_id, date, idx, position_id) VALUES (?, ?, ?, ?, ?)');
     const picks = dailyPositions(date, band, pool);
-    for (const [i, p] of picks.entries()) await ins.bind(crypto.randomUUID(), s.id, date, i, p.id).run();
+    await db.batch(picks.map((p, i) => ins.bind(crypto.randomUUID(), s.id, date, i, p.id)));
     ({ results } = await ownRounds(db, s, date));
   } else {
     band = (await db.prepare(
@@ -116,7 +117,7 @@ async function answerRound(db, s, body) {
   const { meta } = await db.prepare(
     'UPDATE rounds SET answered_at = ?, call = ?, result = ? WHERE round_id = ? AND answered_at IS NULL',
   ).bind(now, body.call, result, r.round_id).run();
-  if (!meta.changes) throw new HttpError(409, 'round already answered'); // envío concurrente: gana el primero
+  if (!meta.changes) throw new HttpError(409, 'round already answered'); // envÃ­o concurrente: gana el primero
   let rating;
   if (s.user_id) {
     const u = await db.prepare('SELECT rating FROM users WHERE id = ?').bind(s.user_id).first();
@@ -146,11 +147,12 @@ async function lichessLogin(db, ctx, body) {
   const sid = ctx.session.id;
   const { meta } = await db.prepare('UPDATE sessions SET user_id = ? WHERE id = ? AND user_id IS NULL').bind(id, sid).run();
   if (meta.changes) {
-    // Asociación única: se suman las rondas anónimas salvo días que la cuenta ya jugó en otra sesión.
+    // AsociaciÃ³n Ãºnica: se suman las rondas anÃ³nimas salvo dÃ­as que la cuenta ya jugÃ³ en otra sesiÃ³n.
     const played = new Set((await db.prepare(
       'SELECT DISTINCT r.date FROM rounds r JOIN sessions s ON s.id = r.session_id WHERE s.user_id = ? AND s.id != ?',
     ).bind(id, sid).all()).results.map((r) => r.date));
-    for (const date of played) await db.prepare('DELETE FROM rounds WHERE session_id = ? AND date = ?').bind(sid, date).run();
+    const del = db.prepare('DELETE FROM rounds WHERE session_id = ? AND date = ?');
+    if (played.size) await db.batch([...played].map((date) => del.bind(sid, date)));
     const { results } = await db.prepare(
       'SELECT result FROM rounds WHERE session_id = ? AND result IS NOT NULL ORDER BY answered_at',
     ).bind(sid).all();
@@ -175,7 +177,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const route = `${request.method} ${url.pathname.replace(/^\/tempo\/api/, '')}`;
-    const db = env.DB;
+    const db = env.DB ?? tursoDb(env); // env.DB solo lo inyectan los tests (SQLite en memoria)
     let ctx = {};
     try {
       let data;

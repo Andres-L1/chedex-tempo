@@ -4,17 +4,26 @@ import { DatabaseSync } from 'node:sqlite';
 import worker from '../worker/index.js';
 import { START_RATING } from '../src/core/score.js';
 
-// D1 simulado: SQLite en memoria con la misma interfaz prepare/bind/run/first/all.
-function fakeD1() {
+// SQLite en memoria con la misma interfaz que el adaptador de Turso (prepare/bind/run/first/all/batch).
+function fakeDb() {
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('../worker/schema.sql', import.meta.url), 'utf8'));
   const stmt = (sql, args = []) => ({
+    sql, args,
     bind: (...a) => stmt(sql, a),
     run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...args).changes) } }),
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }),
   });
-  return { prepare: (sql) => stmt(sql), raw: db };
+  const batch = async (list) => {
+    db.exec('BEGIN');
+    try {
+      const out = list.map((s) => ({ meta: { changes: Number(db.prepare(s.sql).run(...s.args).changes) }, results: [] }));
+      db.exec('COMMIT');
+      return out;
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+  };
+  return { prepare: (sql) => stmt(sql), batch, raw: db };
 }
 
 const BASE = 'https://chedex.app/tempo/api';
@@ -53,7 +62,7 @@ function mockLichess(account) {
 }
 
 beforeEach(() => {
-  env = { DB: fakeD1() };
+  env = { DB: fakeDb() };
   seed(env.DB.raw);
   cookie = null;
   t0 = Date.UTC(2026, 11, 2, 12);
@@ -199,5 +208,13 @@ describe('API de Tempo', () => {
 
   it('ruta desconocida → 404', async () => {
     expect((await call('/nope')).status).toBe(404);
+  });
+
+  it('sin base inyectada usa Turso: sin secretos → error de configuración, sin red', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    env = {};
+    await expect(call('/daily')).rejects.toThrow('DATABASE_UNCONFIGURED');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
