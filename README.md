@@ -1,6 +1,8 @@
 # Chedex Tempo
 
-Juego de rondas de 20 s: ¿quién está mejor en la posición? Diseño en `docs/diseno.md`.
+Juego de rondas de 20 s: ¿quién está mejor en la posición? Reto diario de 5, práctica ilimitada y Tempo ELO. Diseño en `docs/diseno.md`.
+
+Desarrollo: `npm run dev` (Worker real + SQLite en memoria con `worker/schema.sql`, jugadores simulados en el ranking; token de Lichess `dev-token` = cuenta DevTester). Tests: `npx vitest run`.
 
 ## Pipeline de posiciones
 
@@ -52,6 +54,18 @@ curl -L https://database.lichess.org/standard/lichess_db_standard_rated_AAAA-MM.
 En PowerShell: `$env:TURSO_DATABASE_URL = '...'` y `$env:TURSO_AUTH_TOKEN = '...'`. El esquema
 (`worker/schema.sql`) debe estar aplicado antes. Es normal que `curl`/`zstd` acaben con error de
 tubería rota: el script deja de leer al llegar a `--max`; lo que cuenta es su salida.
+
+### Migraciones del esquema
+
+Las instalaciones nuevas aplican `worker/schema.sql`. Una base ya desplegada se actualiza con las
+migraciones de `worker/migrations/`, una vez y **antes** de desplegar el Worker que las necesita:
+
+```sh
+node --env-file=.dev.vars scripts/apply-migration.js worker/migrations/2026-12-02-elo.sql
+```
+
+El script ejecuta sentencia a sentencia y solo imprime cada sentencia aplicada o el mensaje de error
+(nunca la URL ni el token). Repetirla falla en el primer `ALTER TABLE` (columna ya existente).
 
 ### Cada mes
 

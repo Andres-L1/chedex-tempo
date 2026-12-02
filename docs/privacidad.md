@@ -2,8 +2,8 @@
 
 ## Qué se guarda
 
-- **Sin cuenta:** un identificador de sesión aleatorio (cookie `tempo_sid`, `HttpOnly`, solo en `chedex.app/tempo`; en la app móvil, el mismo identificador se guarda en el almacenamiento local de la app) y las rondas jugadas: posición, respuesta, resultado y hora.
-- **Con cuenta de Lichess:** el `id` (en minúsculas) y el `username` público de Lichess, la puntuación de Tempo y la franja de posiciones (`<1200`, `1200-1600`, `1600-2000`, `>2000`), calculada a partir del rating blitz público. No se guarda el rating de Lichess.
+- **Sin cuenta:** un identificador de sesión aleatorio (cookie `tempo_sid`, `HttpOnly`, solo en `chedex.app/tempo`; en la app móvil, el mismo identificador se guarda en el almacenamiento local de la app) y las rondas jugadas: posición, respuesta, resultado, hora, modo elegido (tiempo y riesgo), cambio de Tempo ELO y Tempo ELO tras la ronda.
+- **Con cuenta de Lichess:** el `id` (en minúsculas) y el `username` público de Lichess, el Tempo ELO (puntuación ficticia del juego) y la franja de posiciones (`<1200`, `1200-1600`, `1600-2000`, `>2000`), calculada a partir del rating blitz público. No se guarda el rating de Lichess.
 
 ## Dónde se guarda
 
@@ -16,4 +16,4 @@ Los datos anteriores se guardan en una base de datos de [Turso](https://turso.te
 
 ## Qué es público
 
-El ranking global muestra el `username` de Lichess y la puntuación de Tempo de quienes iniciaron sesión. Quien juega sin cuenta no aparece.
+El ranking (Global y Semana) muestra el `username` de Lichess, el Tempo ELO o lo ganado en los últimos 7 días y el número de rondas de quienes iniciaron sesión y tienen al menos 10 rondas. Quien juega sin cuenta no aparece.
