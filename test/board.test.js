@@ -14,6 +14,14 @@ describe('renderFen', () => {
     expect(b.querySelector('[data-sq="d8"] [data-piece]').dataset.piece).toBe('bQ');
     expect(b.querySelector('[data-sq="a1"]').classList.contains('dark')).toBe(true);
     expect(b.querySelector('[data-sq="e4"] [data-piece]')).toBeNull();
+    expect(b.querySelector('[data-sq="e1"] [data-piece]').getAttribute('src')).toBe('assets/pieces/contorno/wK.svg');
+  });
+
+  it('pone coordenadas solo en la columna a y la fila 1', () => {
+    const b = renderFen(START);
+    expect([...b.querySelectorAll('.coord.rank')].map((c) => c.closest('.sq').dataset.sq + c.textContent))
+      .toEqual(['a88', 'a77', 'a66', 'a55', 'a44', 'a33', 'a22', 'a11']);
+    expect([...b.querySelectorAll('.coord.file')].map((c) => c.textContent).join('')).toBe('abcdefgh');
   });
 
   it('coloca piezas sueltas y rechaza FEN mal formado', () => {

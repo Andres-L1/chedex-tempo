@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg">
-<!-- Formas de piezas de la web de Chedex (public/chess-scene.js), licencia MIT: ver LICENSE-chedex.txt -->
-<symbol id="pawn" viewBox="0 0 64 70"><circle cx="32" cy="17" r="9"/><path d="M26 26h12l-2 7 8 21H20l8-21ZM18 54h28v7H18Z"/></symbol>
-<symbol id="rook" viewBox="0 0 64 70"><path d="M17 10h7v8h5v-8h6v8h5v-8h7v18l-8 5 3 20H22l3-20-8-5ZM19 53h26l4 8H15Z"/><path d="M24 26h16M27 36h10" fill="none"/></symbol>
-<symbol id="bishop" viewBox="0 0 64 70"><path d="M32 7c-4 7-14 12-14 22 0 7 6 11 14 11s14-4 14-11C46 19 36 14 32 7ZM27 40h10l5 13H22ZM19 53h26l4 8H15Z"/><path d="m35 18-9 13" fill="none"/></symbol>
-<symbol id="queen" viewBox="0 0 64 70"><path d="m15 20 9 7 8-11 8 11 9-7-7 22H22ZM25 42h14l3 11H22ZM19 53h26l4 8H15Z"/><circle cx="13" cy="17" r="3"/><circle cx="24" cy="13" r="3"/><circle cx="32" cy="9" r="3"/><circle cx="40" cy="13" r="3"/><circle cx="51" cy="17" r="3"/><path d="M23 35h18" fill="none"/></symbol>
-<symbol id="king" viewBox="0 0 64 70"><path d="M28 5h8v7h7v7h-7v8h-8v-8h-7v-7h7ZM18 28c0-6 9-9 14-3 5-6 14-3 14 3l-6 14H24ZM25 42h14l3 11H22ZM19 53h26l4 8H15Z"/><path d="M24 35h16" fill="none"/></symbol>
-<symbol id="knight" viewBox="0 0 64 70"><path d="m20 52 8-17-12 5-5-8 14-19 5-7 3 9 10-3-2 10c16 9 14 21 3 30ZM18 53h29l3 8H14Z"/><path d="m39 23 6 9M25 27h3" fill="none"/></symbol>
-</svg>
