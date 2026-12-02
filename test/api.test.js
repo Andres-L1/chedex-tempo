@@ -416,12 +416,14 @@ describe('migración 2026-12-02-elo', () => {
 });
 
 describe('PWA estática', () => {
-  const assets = { fetch: async (req) => (new URL(req.url).pathname === '/tempo/app/' ? new Response('<html>app</html>') : new Response('no', { status: 404 })) };
-  it('callback sin extensión devuelve index.html; archivo inexistente, 404; fuera de /tempo/app, 404', async () => {
-    const get = (path) => worker.fetch(new Request(`https://chedex.app${path}`), { ASSETS: assets });
-    expect(await (await get('/tempo/app/callback?code=x')).text()).toBe('<html>app</html>');
-    expect((await get('/tempo/app/falta.js')).status).toBe(404);
+  const assets = { fetch: async (req) => new Response(`asset ${new URL(req.url).pathname}`) };
+  it('web cerrada: solo la privacidad es pública; el resto de /tempo/app redirige a /tempo; fuera de /tempo/app, 404', async () => {
+    const get = (path) => worker.fetch(new Request(`https://chedex.app${path}`, { redirect: 'manual' }), { ASSETS: assets });
+    expect(await (await get('/tempo/app/privacidad')).text()).toBe('asset /tempo/app/privacidad');
+    for (const p of ['/tempo/app', '/tempo/app/', '/tempo/app/callback?code=x', '/tempo/app/app.js']) {
+      const r = await get(p);
+      expect([r.status, r.headers.get('location')]).toEqual([302, 'https://chedex.app/tempo']);
+    }
     expect((await get('/otra')).status).toBe(404);
-    expect((await get('/tempo/app')).status).toBe(301);
   });
 });

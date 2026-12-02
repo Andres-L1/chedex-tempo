@@ -320,10 +320,10 @@ async function leaderboard(url, request, db) {
 // La PWA vive en dist/tempo/app (scripts/build-web.js). Rutas sin extensión (p. ej. /callback de OAuth) devuelven index.html.
 async function serveApp(request, env, url) {
   if (!env.ASSETS || !url.pathname.startsWith('/tempo/app')) return reply(404, { error: 'not found' }, {});
-  if (url.pathname === '/tempo/app') return Response.redirect(`${url.origin}/tempo/app/`, 301);
-  const res = await env.ASSETS.fetch(request);
-  if (res.status !== 404 || /\.[a-z0-9]+$/i.test(url.pathname)) return res;
-  return env.ASSETS.fetch(new Request(new URL('/tempo/app/', url), request));
+  // La web de la app está cerrada (Tempo sale primero en Android). Solo queda pública la política de privacidad (la pide Google Play);
+  // el resto va a la landing. Para reabrir la web: devolver env.ASSETS.fetch(request) con el fallback a /tempo/app/.
+  if (/^\/tempo\/app\/privacidad(\.html)?$/.test(url.pathname)) return env.ASSETS.fetch(request);
+  return Response.redirect(`${url.origin}/tempo`, 302);
 }
 
 export default {
