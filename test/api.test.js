@@ -121,11 +121,11 @@ describe('API de Tempo', () => {
     expect((await call('/round', { method: 'POST', body: { roundId: id, call: 'white' } })).status).toBe(409);
   });
 
-  it('respuesta a los 11 s → miss (el tiempo lo mide el servidor)', async () => {
+  it('respuesta a los 21 s → miss (el tiempo lo mide el servidor)', async () => {
     const { body } = await json('/daily');
     const id = body.rounds[0].roundId;
     await json('/round/start', { method: 'POST', body: { roundId: id } });
-    vi.setSystemTime(t0 + 11_000);
+    vi.setSystemTime(t0 + 21_000);
     const r = await json('/round', { method: 'POST', body: { roundId: id, call: 'white' } });
     expect(r.body.result).toBe('miss');
     expect(r.body.rating).toBe(START_RATING - 5);
@@ -135,7 +135,7 @@ describe('API de Tempo', () => {
     const { body } = await json('/daily');
     const id = body.rounds[0].roundId;
     await json('/round/start', { method: 'POST', body: { roundId: id } });
-    vi.setSystemTime(t0 + 11_000);
+    vi.setSystemTime(t0 + 21_000);
     await json('/round/start', { method: 'POST', body: { roundId: id } });
     const r = await json('/round', { method: 'POST', body: { roundId: id, call: 'white' } });
     expect(r.body.result).toBe('miss');

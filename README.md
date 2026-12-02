@@ -1,6 +1,6 @@
 # Chedex Tempo
 
-Juego de rondas de 10 s: ¿quién está mejor en la posición? Diseño en `docs/diseno.md`.
+Juego de rondas de 20 s: ¿quién está mejor en la posición? Diseño en `docs/diseno.md`.
 
 ## Pipeline de posiciones
 

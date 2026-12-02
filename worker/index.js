@@ -3,7 +3,7 @@ import { dailyPositions } from '../src/core/daily.js';
 import { bandOf } from '../src/core/pick.js';
 import { tursoDb } from './turso.js';
 
-const ROUND_SECONDS = 10;
+const ROUND_SECONDS = 20;
 const MAX_BODY = 1024;
 const CALLS = new Set(['white', 'black', 'equal']);
 const BANDS = new Set(['<1200', '1200-1600', '1600-2000', '>2000']);

@@ -1,7 +1,7 @@
 # Chedex Tempo · diseño (2026-12-02)
 
 ## Qué es
-Juego de rondas de 10 s para adultos de Lichess. Posición congelada justo antes de un momento decisivo: eliges Blancas mejor, Negras mejor o Igualada. Se revela la evaluación y las jugadas reales. Una pantalla, una pregunta, tres botones; el color de pantalla indica acierto, casi o fallo. Inspirado en playvela.app, llevado al ajedrez.
+Juego de rondas de 20 s para adultos de Lichess. Posición congelada justo antes de un momento decisivo: eliges Blancas mejor, Negras mejor o Igualada. Se revela la evaluación y las jugadas reales. Una pantalla, una pregunta, tres botones; el color de pantalla indica acierto, casi o fallo. Inspirado en playvela.app, llevado al ajedrez.
 Web (PWA) en una pestaña nueva de la web de Chedex; después Android e iOS con Capacitor.
 
 ## Objetivos
