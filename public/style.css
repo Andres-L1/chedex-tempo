@@ -11,7 +11,7 @@
   --muted: #b0b2bc;
   --subtle: #9498a4;
   --line: #ffffff14;
-  --accent: #ffd34d;
+  --accent: #f18b42;
   --orange: #f18b42;
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -65,7 +65,7 @@ main { position: relative; z-index: 1; width: min(440px, 100%); margin: 0 auto; 
 /* ---------- cabecera ---------- */
 .top { display: flex; align-items: center; gap: 10px; min-height: 52px; }
 .brand { display: flex; align-items: center; gap: 8px; font-size: 21px; font-weight: 800; letter-spacing: -.04em; }
-.brand i { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 12px #ffd34d88; transform: rotate(45deg); }
+.brand i { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 12px #f18b4288; transform: rotate(45deg); }
 .brand b { color: var(--ink); font-weight: 800; }
 .pips { flex: 1; display: flex; justify-content: center; gap: 6px; padding: 0; margin: 0; list-style: none; }
 .pips .dot-result { width: 8px; height: 8px; border: 0; background: #ffffff2e; transition: width .25s var(--ease), background-color .25s; }
@@ -77,7 +77,7 @@ main { position: relative; z-index: 1; width: min(440px, 100%); margin: 0 auto; 
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 3; }
 .ring-track { stroke: #ffffff1c; }
-.ring-bar { stroke: var(--accent); stroke-linecap: round; stroke-dashoffset: 0; filter: drop-shadow(0 0 4px #ffd34d66); }
+.ring-bar { stroke: var(--accent); stroke-linecap: round; stroke-dashoffset: 0; filter: drop-shadow(0 0 4px #f18b4266); }
 .ring-bar.run { animation: ring-drain linear forwards; }
 .ring.urgent .ring-bar { stroke: var(--orange); filter: drop-shadow(0 0 5px #f18b42aa); }
 .ring.urgent span { color: #ffb37a; animation: pulse .5s ease-in-out infinite alternate; }
@@ -95,7 +95,7 @@ h2 { font-size: 26px; font-weight: 800; letter-spacing: -.035em; line-height: 1.
 
 /* ---------- tablero «Noche» de Chedex Pulse (web/src/shop.css), plano ---------- */
 .stage { position: relative; display: grid; place-items: center; margin: 4px 0 6px; --sq-light: #454c58; --sq-dark: #1f242d; }
-.stage::before { content: ''; position: absolute; inset: 0 6% -4%; border-radius: 50%; background: radial-gradient(closest-side, #f18b4224, #ffd34d0d 60%, transparent); filter: blur(22px); pointer-events: none; }
+.stage::before { content: ''; position: absolute; inset: 0 6% -4%; border-radius: 50%; background: radial-gradient(closest-side, #f18b4224, #f18b420d 60%, transparent); filter: blur(22px); pointer-events: none; }
 .frame {
   position: relative; width: min(100%, max(244px, 100dvh - 410px)); padding: 2.4%;
   border-radius: 24px; background: #2a303a;
@@ -123,8 +123,8 @@ h2 { font-size: 26px; font-weight: 800; letter-spacing: -.035em; line-height: 1.
 .btn:hover { border-color: #ffffff33; }
 .btn:active { transform: translateY(2px) scale(.98); box-shadow: 0 1px 0 #060708; }
 .btn:disabled { cursor: default; }
-.btn.primary { background: var(--accent); border-color: #ffe27f; color: #141414; box-shadow: 0 3px 0 #7a6114, 0 10px 24px #ffd34d26; }
-.btn.primary:hover { background: #ffdc6e; }
+.btn.primary { background: var(--accent); border-color: #ffb27a; color: #141414; box-shadow: 0 3px 0 #7a3d12, 0 10px 24px #f18b4226; }
+.btn.primary:hover { background: #f79c5a; }
 .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--muted); font-weight: 600; }
 .btn.ghost:hover { color: var(--ink); }
 
@@ -138,7 +138,7 @@ h2 { font-size: 26px; font-weight: 800; letter-spacing: -.035em; line-height: 1.
 .side .fb { fill: #191d24; }
 .side .ol { fill: none; }
 .call:disabled:not(.chosen) { opacity: .4; }
-.call.chosen { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 24px #ffd34d33; animation: pop .25s var(--ease); }
+.call.chosen { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 24px #f18b4233; animation: pop .25s var(--ease); }
 
 /* ---------- paneles ---------- */
 .panel { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--line); border-radius: 24px; background: #0e0f12e0; backdrop-filter: blur(14px); box-shadow: 0 20px 50px #0008; animation: sheet-in .3s var(--ease); }
@@ -158,7 +158,7 @@ body[data-result="hit"] .i-hit, body[data-result="near"] .i-near, body[data-resu
 
 .card { align-items: center; text-align: center; padding: 28px 22px 22px; margin-top: 12px; }
 .card .btn { align-self: stretch; }
-.hero-icon { width: 60px; height: 60px; padding: 14px; margin-bottom: 6px; border-radius: 20px; background: var(--accent); fill: none; stroke: #141414; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; box-shadow: 0 10px 30px #ffd34d40; animation: pop .35s var(--ease) both; }
+.hero-icon { width: 60px; height: 60px; padding: 14px; margin-bottom: 6px; border-radius: 20px; background: var(--accent); fill: none; stroke: #141414; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; box-shadow: 0 10px 30px #f18b4240; animation: pop .35s var(--ease) both; }
 #error .btn { min-width: 160px; }
 
 .dots { display: flex; justify-content: center; gap: 8px; padding: 0; margin: 6px 0; list-style: none; }
@@ -171,7 +171,7 @@ body[data-result="hit"] .i-hit, body[data-result="near"] .i-near, body[data-resu
 .ranking { display: flex; flex-direction: column; gap: 8px; padding: 0; margin: 8px 0 0; list-style: none; }
 .ranking li { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: center; min-height: 56px; padding: 10px 16px 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); animation: rise .3s var(--ease) both; }
 .ranking .pos { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #ffffff0d; color: var(--muted); font: 600 13px var(--mono); }
-.ranking li:nth-child(-n+3) .pos { background: #ffd34d26; color: var(--accent); }
+.ranking li:nth-child(-n+3) .pos { background: #f18b4226; color: var(--accent); }
 .ranking li:first-child .pos { background: var(--accent); color: #141414; }
 .ranking .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .ranking .rating { font-weight: 700; font-variant-numeric: tabular-nums; }
