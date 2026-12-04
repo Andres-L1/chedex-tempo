@@ -66,13 +66,14 @@ La app nativa es la misma PWA de `public/` dentro de una WebView (Capacitor 9). 
 
 ## Identidad (icono y splash)
 
-`node scripts/android-assets.js` genera, sin dependencias (PNG con `node:zlib`), el rombo naranja
-`#f18b42` sobre `#0e1013`: capa delantera del icono adaptativo (`mipmap-*/ic_launcher_foreground.png`),
+`node scripts/android-assets.js` genera, sin dependencias (PNG con `node:zlib`), la «C» naranja
+inclinada dentro del anillo de cuenta atrás, sobre `#171716`: capa delantera del icono adaptativo (`mipmap-*/ic_launcher_foreground.png`),
 iconos legacy cuadrado y redondo, `splash.png` vertical/horizontal en todas las densidades, y
-`docs/play/icon-512.png` y `docs/play/feature-1024x500.png` para la ficha. El fondo del icono es el
-color `ic_launcher_background` (`#0E1013`). En Android 12+ el splash es el del sistema
+`docs/play/icon-512.png`, `docs/play/feature-1024x500.png` y los iconos de la PWA (`public/assets/icon-*.png`;
+la marca de la cabecera es `public/assets/mark.svg`). El fondo del icono es el
+color `ic_launcher_background` (`#171716`). En Android 12+ el splash es el del sistema
 (`windowSplashScreen*` en `values/styles.xml`). Nombre «Tempo» en `strings.xml`; `versionName 1.0.0`,
-`versionCode 1` en `android/app/build.gradle` (subir `versionCode` en cada envío a Play).
+`versionCode 2` en `android/app/build.gradle` (subir `versionCode` en cada envío a Play).
 
 ## Flujo de trabajo
 

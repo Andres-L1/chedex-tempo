@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { inflateSync } from 'node:zlib';
-import { png, rhombusAlpha, files } from '../scripts/android-assets.js';
+import { png, markLayers, files } from '../scripts/android-assets.js';
 
 describe('generador de iconos Android', () => {
   it('escribe un PNG RGBA válido', () => {
@@ -13,11 +13,14 @@ describe('generador de iconos Android', () => {
     expect(raw.length).toBe((3 * 4 + 1) * 2);
     expect([...raw.subarray(1, 5)]).toEqual([241, 139, 66, 255]);
   });
-  it('el rombo cubre el centro y deja fuera las esquinas', () => {
-    expect(rhombusAlpha(50, 50, 50, 50, 40)).toBe(1);
-    expect(rhombusAlpha(36, 36, 50, 50, 40)).toBe(0); // esquina del cuadrado, fuera del rombo
-    expect(rhombusAlpha(50, 38, 50, 50, 40)).toBe(1); // hacia la punta superior
-    expect(rhombusAlpha(50, 31, 50, 50, 40)).toBe(0); // la punta va redondeada
+  it('la marca: anillo con hueco arriba a la izquierda y «C» con abertura a la derecha', () => {
+    const alpha = (x, y) => markLayers(x, y, 50, 50, 100).map(([, a]) => a); // [pista, arco, C]
+    expect(alpha(92, 50)[1]).toBe(1); // arco a las 3
+    expect(alpha(50, 92)[1]).toBe(1); // arco a las 6
+    expect(alpha(20.3, 20.3)).toEqual([1, 0, 0]); // hueco arriba a la izquierda: solo pista
+    expect(alpha(36, 50)[2]).toBe(1); // trazo vertical de la «C»
+    expect(alpha(62, 50)[2]).toBe(0); // abertura
+    expect(alpha(50, 2)).toEqual([0, 0, 0]); // fuera
   });
   it('genera todas las densidades', () => {
     const paths = Object.keys(files());

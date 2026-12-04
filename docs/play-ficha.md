@@ -1,4 +1,4 @@
-# Tempo · ficha de Google Play (2026-12-02)
+# Tempo · ficha de Google Play (2026-12-04)
 
 Textos listos para copiar en Play Console. Comprueba que el nombre «Tempo» no choca con otra app antes
 de publicar.
@@ -8,7 +8,7 @@ de publicar.
 | Campo | Valor |
 |---|---|
 | Id del paquete | `com.chedex.tempo` |
-| Nombre de la app (≤30) | `Tempo: ajedrez en 20 segundos` (29) |
+| Nombre de la app (≤30) | `Chedex Tempo` (12) — el elegido en Play Console |
 | Alternativas | `Tempo: ¿quién está mejor?` (25) · `Tempo · Chedex` (14) |
 | Idioma predeterminado | Español (España) – es-ES |
 | App o juego | Juego |
@@ -61,13 +61,15 @@ Tempo es un proyecto de Chedex y no está afiliado a Lichess.
 | Recurso | Requisito de Play | Archivo |
 |---|---|---|
 | Icono | PNG 512×512, 32 bits | `docs/play/icon-512.png` |
-| Gráfico destacado | PNG/JPG 1024×500 (obligatorio) | `docs/play/feature-1024x500.png` (solo el rombo; mejorable con texto) |
+| Gráfico destacado | PNG/JPG 1024×500 (obligatorio) | `docs/play/feature-1024x500.png` (marca + «Tempo» + lema; fuente `docs/play/feature.html`) |
 | Capturas de teléfono | 2–8, relación 9:16, lado entre 320 y 3840 px | `docs/play/captura-1-inicio.png`, `captura-2-partida.png`, `captura-3-posicion.png`, `captura-4-revelado.png` (1080×1920) |
 | Capturas de tablet | Opcionales | — |
 
 Las capturas son de la app real en el emulador (API 37) contra la API de producción el
-2026-12-02. La de Inicio muestra el top 3 semanal real (un nombre de usuario de Lichess público).
-Regenerar el icono y el gráfico: `node scripts/android-assets.js`.
+2026-12-04 (paleta cálida e icono nuevo). La de Inicio muestra el top 3 semanal real (un nombre de usuario de Lichess público).
+Regenerar el icono: `node scripts/android-assets.js`. El gráfico: Chrome headless sobre `docs/play/feature.html`
+(`chrome --headless=new --allow-file-access-from-files --window-size=1024,500 --screenshot=… feature.html`).
+Capturas: emulador con `adb shell wm size 1080x1920` (Play no admite más de 2:1) y `adb exec-out screencap -p`.
 
 ## Clasificación de contenido (cuestionario IARC)
 
