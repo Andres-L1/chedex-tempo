@@ -193,8 +193,8 @@ let onStart = null;
 function showSetup(ctx, then) {
   const saved = store.get('tempo_mode') ?? {};
   const form = $('#setup');
-  form.elements.time.value = Object.hasOwn(TIME_MULT, saved.time ?? '') ? saved.time : 'normal';
-  form.elements.risk.value = Object.hasOwn(RISK_MULT, saved.risk ?? '') ? saved.risk : 'normal';
+  form.elements.time.value = Object.prototype.hasOwnProperty.call(TIME_MULT, saved.time ?? '') ? saved.time : 'normal';
+  form.elements.risk.value = Object.prototype.hasOwnProperty.call(RISK_MULT, saved.risk ?? '') ? saved.risk : 'normal';
   const update = () => {
     const mode = { time: form.elements.time.value, risk: form.elements.risk.value };
     form.toggleAttribute('data-none', mode.time === 'none');

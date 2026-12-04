@@ -73,7 +73,7 @@ iconos legacy cuadrado y redondo, `splash.png` vertical/horizontal en todas las 
 la marca de la cabecera es `public/assets/mark.svg`). El fondo del icono es el
 color `ic_launcher_background` (`#171716`). En Android 12+ el splash es el del sistema
 (`windowSplashScreen*` en `values/styles.xml`). Nombre «Tempo» en `strings.xml`; `versionName 1.0.0`,
-`versionCode 2` en `android/app/build.gradle` (subir `versionCode` en cada envío a Play).
+`versionCode 3` (1.0.1) en `android/app/build.gradle` (subir `versionCode` en cada envío a Play).
 
 ## Flujo de trabajo
 

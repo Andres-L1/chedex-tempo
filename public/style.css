@@ -58,7 +58,7 @@ main { position: relative; z-index: 1; width: min(440px, 100%); margin: 0 auto; 
 .view { display: flex; flex-direction: column; gap: 10px; animation: rise .25s var(--ease); }
 .solo > h1, .solo > .turn, .solo > .stage { display: none; }
 /* Botones y hoja abajo, a mano del pulgar (estilo Vela) */
-#view-play { min-height: calc(100dvh - 110px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+#view-play { min-height: calc(100vh - 110px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: calc(100dvh - 110px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); } /* vh: WebView < 108 sin dvh */
 #view-play > .panel, .answers { margin-top: auto; }
 #view-play.solo > .panel { margin-block: auto; }
 
@@ -101,7 +101,7 @@ h2 { font-size: 26px; font-weight: 800; letter-spacing: -.035em; line-height: 1.
 .stage { position: relative; display: grid; place-items: center; margin: 4px 0 6px; --sq-light: #454c58; --sq-dark: #1f242d; }
 .stage::before { content: ''; position: absolute; inset: 0 6% -4%; border-radius: 50%; background: radial-gradient(closest-side, #f18b4224, #f18b420d 60%, transparent); filter: blur(22px); pointer-events: none; }
 .frame {
-  position: relative; width: min(100%, max(244px, 100dvh - 410px)); padding: 2.4%;
+  position: relative; width: min(100%, max(244px, 100vh - 410px)); width: min(100%, max(244px, 100dvh - 410px)); padding: 2.4%;
   border-radius: 24px; background: #2a303a;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 0 0 1px #0b0c0e, 0 34px 54px -18px rgb(0 0 0 / .8), 0 12px 22px -10px rgb(0 0 0 / .55);
   transition: width .3s var(--ease);
@@ -120,7 +120,7 @@ h2 { font-size: 26px; font-weight: 800; letter-spacing: -.035em; line-height: 1.
 .coord.file { right: 4px; bottom: 3px; }
 /* Al revelar: la pregunta se retira y el tablero se encoge para dejar sitio a la hoja */
 #view-play:has(#reveal:not([hidden])) > :is(h1, .turn) { display: none; }
-#view-play:has(#reveal:not([hidden])) .frame { width: min(100%, max(210px, 100dvh - 490px)); }
+#view-play:has(#reveal:not([hidden])) .frame { width: min(100%, max(210px, 100vh - 490px)); width: min(100%, max(210px, 100dvh - 490px)); }
 
 /* ---------- botones ---------- */
 .btn { min-height: 54px; padding: 0 16px; border: 1px solid #ffffff1a; border-radius: 16px; background: linear-gradient(#292724, #1c1b19); color: var(--ink); font-weight: 700; font-size: 16px; box-shadow: 0 3px 0 #050505, inset 0 1px 0 #ffffff0d; transition: transform .12s var(--ease), background-color .2s, border-color .2s, box-shadow .12s, opacity .2s; }
